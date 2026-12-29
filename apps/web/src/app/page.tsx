@@ -15,8 +15,8 @@ export default function Home() {
           <div className="lg:col-span-5 lg:pt-6">
             <h1 className="text-display">Your refund funds the next founder.</h1>
             <p className="mt-6 max-w-[34ch] text-body md:mt-8 md:text-lead">
-              Deposit once and rank up to three raises. When a raise can&rsquo;t take all of your money, the rest
-              rolls into your next pick instead of coming home.
+              Deposit once and rank up to three raises. When one is oversubscribed, your refund rolls into your
+              next pick instead of coming home.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-9 gap-y-4 md:mt-10">
               <a

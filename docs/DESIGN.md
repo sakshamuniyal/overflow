@@ -47,9 +47,10 @@ Hero on a desktop: words on the left half, and the cascade of raises on the righ
  founder.                                   ╲▒▒▒▒▒▒▒▒▒▒▒▒╱│  You keep $1,960.78
                                               ╲▒▒▒▒▒▒▒▒╱  ┃
  Deposit once and rank up to three              ╭───────┸──────╮  Raise B
- raises. If one can't take all your             │▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  needed $50,000; reached it
- money, the rest rolls into the next.            ╲▒▒▒▒▒▒▒▒▒▒▒▒╱│  You keep $15,540.54
-                                                   ╲▒▒▒▒▒▒▒▒╱  ┃
+ raises. When one is oversubscribed,            │▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  needed $50,000; reached it
+ your refund rolls into your next                ╲▒▒▒▒▒▒▒▒▒▒▒▒╱│  You keep $15,540.54
+ pick instead of coming home.                      ╲▒▒▒▒▒▒▒▒╱  ┃
+                                                               ┃
  [ Rank your raises ]   See the raises                         ┃
                                                        ╭───────┸───╮  Back to you $2,498.68
  A test run on devnet, 29 Dec. See the transactions.    ╲─────────╱
