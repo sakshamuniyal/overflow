@@ -78,7 +78,12 @@ pub fn process(accounts: &[AccountView], args: &[u8]) -> ProgramResult {
     require(rent.is_exempt(route.lamports(), route.data_len()), CheckError::ConstraintRentExempt)?;
 
     // The vault: the route's associated token account for the quote mint.
+    let vault_address = checks::associated_token_address(route.address(), quote_mint.address());
     if route_vault.owned_by(&SYSTEM_PROGRAM_ID) {
+        // Anchor built this call from the derived address, so a wrong vault
+        // failed inside the runtime (MissingAccount). Refuse it here instead,
+        // with the error a wrong vault gets below.
+        require(route_vault.address() == &vault_address, CheckError::AccountNotAssociatedTokenAccount)?;
         CreateIdempotent {
             funding_account: owner,
             account: route_vault,
@@ -96,11 +101,7 @@ pub fn process(accounts: &[AccountView], args: &[u8]) -> ProgramResult {
         route_vault.owned_by(token_program.address()),
         CheckError::ConstraintAssociatedTokenTokenProgram,
     )?;
-    require(
-        route_vault.address()
-            == &checks::associated_token_address(route.address(), quote_mint.address()),
-        CheckError::AccountNotAssociatedTokenAccount,
-    )?;
+    require(route_vault.address() == &vault_address, CheckError::AccountNotAssociatedTokenAccount)?;
     checks::writable(route_vault)?;
     require(
         rent.is_exempt(route_vault.lamports(), route_vault.data_len()),
