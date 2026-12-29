@@ -20,6 +20,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
+import { address, getTransactionDecoder, lamports } from "@solana/kit";
 import { FailedTransactionMetadata, LiteSVM, TransactionMetadata } from "litesvm";
 import path from "node:path";
 import { deriveEscrow, OVERFLOW_PROGRAM_ID, OverflowClient, PRESALE_PROGRAM_ID } from "../client";
@@ -28,6 +29,14 @@ import presaleIdl from "../fixtures/presale.idl.json";
 export const USDC = 1_000_000;
 export const usd = (n: number) => new BN(Math.round(n * USDC));
 const root = path.join(__dirname, "..");
+
+/**
+ * LiteSVM 1.x speaks @solana/kit. The tests speak web3.js v1, so addresses and
+ * transactions are converted here. 1.x is needed because devnet only accepts
+ * SBPF v3 programs and LiteSVM 0.x cannot load them.
+ */
+const addr = (k: PublicKey) => address(k.toBase58());
+const txDecoder = getTransactionDecoder();
 
 /**
  * On x86-64, LiteSVM leaves the x87 register stack dirty, so the first
@@ -49,8 +58,8 @@ export class World {
   t0 = 1_800_000_000;
 
   constructor() {
-    this.svm.addProgramFromFile(PRESALE_PROGRAM_ID, path.join(root, "fixtures/presale.so"));
-    this.svm.addProgramFromFile(OVERFLOW_PROGRAM_ID, path.join(root, "target/deploy/overflow.so"));
+    this.svm.addProgramFromFile(addr(PRESALE_PROGRAM_ID), path.join(root, "fixtures/presale.so"));
+    this.svm.addProgramFromFile(addr(OVERFLOW_PROGRAM_ID), path.join(root, "target/deploy/overflow.so"));
     const connection = {
       getMultipleAccountsInfo: async (keys: PublicKey[]) => keys.map((k) => this.info(k)),
       getAccountInfo: async (k: PublicKey) => this.info(k),
@@ -58,13 +67,20 @@ export class World {
     this.client = new OverflowClient(connection);
     this.presaleProgram = new Program(presaleIdl as any, { connection } as any);
     this.setTime(0);
-    this.svm.airdrop(this.admin.publicKey, 1_000_000_000_000n);
+    this.svm.airdrop(addr(this.admin.publicKey), lamports(1_000_000_000_000n));
     this.quoteMint = this.mint();
   }
 
   info(k: PublicKey): AccountInfo<Buffer> | null {
-    const a = this.svm.getAccount(k);
-    return a && { ...a, data: Buffer.from(a.data), owner: new PublicKey(a.owner) };
+    const a = this.svm.getAccount(addr(k));
+    if (!a.exists) return null;
+    return {
+      data: Buffer.from(a.data),
+      owner: new PublicKey(a.programAddress),
+      lamports: Number(a.lamports),
+      executable: a.executable,
+      rentEpoch: 0,
+    };
   }
 
   /** Seconds after t0. */
@@ -89,7 +105,7 @@ export class World {
     tx.recentBlockhash = this.svm.latestBlockhash();
     tx.feePayer = signers[0].publicKey;
     tx.sign(...signers);
-    const result = this.svm.sendTransaction(tx);
+    const result = this.svm.sendTransaction(txDecoder.decode(tx.serialize()));
     settleFpu();
     return result;
   }
@@ -136,7 +152,7 @@ export class World {
 
   backer(amount: number): Keypair {
     const kp = Keypair.generate();
-    this.svm.airdrop(kp.publicKey, 10_000_000_000n);
+    this.svm.airdrop(addr(kp.publicKey), lamports(10_000_000_000n));
     this.fund(this.quoteMint, kp.publicKey, usd(amount));
     return kp;
   }
