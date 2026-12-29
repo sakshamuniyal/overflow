@@ -6,7 +6,8 @@
  */
 import { SelectedWalletAccountContextProvider, useSelectedWalletAccount, useWalletAccountTransactionSigner } from "@solana/react";
 import type { TransactionModifyingSigner } from "@solana/kit";
-import { uiWalletAccountBelongsToUiWallet, useConnect, useDisconnect, type UiWallet, type UiWalletAccount } from "@wallet-standard/react";
+import { getWalletFeature, uiWalletAccountBelongsToUiWallet, useConnect, useDisconnect, type UiWallet, type UiWalletAccount } from "@wallet-standard/react";
+import type { StandardConnectFeature } from "@wallet-standard/features";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CHAIN } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
@@ -23,9 +24,30 @@ const canSign = (wallet: UiWallet) =>
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   return (
     <SelectedWalletAccountContextProvider filterWallets={canSign} stateSync={stateSync}>
+      <Reconnect />
       {children}
     </SelectedWalletAccountContextProvider>
   );
+}
+
+/**
+ * Most wallets list no accounts after a page load until the site connects
+ * again. This asks the remembered wallet once, silently: a wallet that still
+ * trusts the site answers without a prompt, and any other says no quietly.
+ */
+function Reconnect() {
+  const [account, , wallets] = useSelectedWalletAccount();
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    if (account) return;
+    const saved = stateSync.getSelectedWallet()?.split(":")[0];
+    const wallet = wallets.find((w) => w.name === saved);
+    if (!wallet || wallet.accounts.length > 0 || tried.current.has(wallet.name) || !wallet.features.includes("standard:connect")) return;
+    tried.current.add(wallet.name);
+    const feature = getWalletFeature(wallet, "standard:connect") as StandardConnectFeature["standard:connect"];
+    feature.connect({ silent: true }).catch(() => {});
+  }, [account, wallets]);
+  return null;
 }
 
 /** False on the server and in the first render, so wallet state never mismatches the server's HTML. */

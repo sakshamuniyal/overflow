@@ -77,7 +77,7 @@ function RaiseList({ raises, phase, now }: { raises: RaiseView[]; phase: Phase; 
   return (
     <ul className="mt-2">
       {raises.map((r) => (
-        <li key={r.address} className="grid grid-cols-[62px_1fr] gap-x-5 py-5">
+        <li key={r.address} className="grid grid-cols-[74px_1fr] gap-x-5 py-5">
           <MiniBowl
             offered={r.offered}
             cap={r.cap}

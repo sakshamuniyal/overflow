@@ -17,6 +17,7 @@
     "@solana/react": "8.7.0",
     "@solana/sysvars": "8.7.0",
     "@solana/wallet-standard-features": "1.5.0",
+    "@wallet-standard/features": "1.1.1",
     "@wallet-standard/react": "1.0.3",
     "@wallet-standard/ui": "1.0.3",
     "next": "16.5.3",
