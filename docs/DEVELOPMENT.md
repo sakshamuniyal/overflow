@@ -65,5 +65,5 @@ RPC_URL=http://127.0.0.1:8899 npm run demo:setup && RPC_URL=http://127.0.0.1:889
 - **Per-buyer limit:** Meteora rejects a presale whose per-buyer maximum is above its cap. Oversubscribing 10x takes at least 10 buyers.
 - **Chain time is not your clock.** Use `chainNow()`.
 - **`cssMinify: false`** in `web/vite.config.ts` is deliberate. The CSS minifier reorders a font rule in `web/index.html` and the numbers turn into old-style figures.
-- **Vercel builds from `web/`** (project root directory). Deploy by pushing to `main`; `npx vercel deploy` from inside `web/` no longer works.
+- **Vercel builds from `web/`** (project root directory, Vite preset). Deploy by pushing to `main`. The site answers at https://overflow-brown.vercel.app and https://overflow-raise.vercel.app.
 - On Intel machines LiteSVM leaves bad floating-point state after a transaction. `settleFpu()` in `tests/harness.ts` handles it. Leave it in.
