@@ -25,3 +25,13 @@ solana-address = { version = "2.10", features = ["decode"] }
 [lints.rust]
 # `target_os = "solana"` is only known to the Solana toolchain.
 unexpected_cfgs = { level = "allow" }
+
+[lints.clippy]
+# `AccountList::next` is not an Iterator: running out of accounts is an error,
+# not the end of a sequence.
+should_implement_trait = "allow"
+
+# Off Solana (lint and host builds) address derivation needs the curve maths;
+# on Solana it is a syscall. Never part of the deployed program.
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-address = { version = "2.10", features = ["decode", "curve25519"] }
