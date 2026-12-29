@@ -12,7 +12,6 @@
     "build:program": "cargo build-sbf --manifest-path programs/overflow/Cargo.toml --tools-version v1.54 --arch v3 --sbf-out-dir target/deploy",
     "local:validator": "solana-test-validator --reset --bpf-program presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj fixtures/presale.so --bpf-program $(node -p \"require('./target/idl/overflow.json').address\") target/deploy/overflow.so",
     "demo:setup": "tsx scripts/demo-setup.ts",
-    "demo:crank": "tsx scripts/crank.ts",
     "bot": "pnpm --filter @overflow/bot start",
     "web:dev": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build"

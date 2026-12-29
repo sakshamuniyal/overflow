@@ -1,6 +1,6 @@
 /**
- * Client for the Overflow program. Builds instructions only: signing and
- * sending are up to the caller, so it works in a browser, a bot or a test.
+ * The old Anchor-based client, kept only for scripts/demo-setup.ts. New code
+ * uses @overflow/client (packages/client), which also holds nextAction().
  */
 import { AnchorProvider, BN, Program } from "@coral-xyz/anchor";
 import {
@@ -239,51 +239,4 @@ export class OverflowClient {
   decodeRoute(data: Buffer): RouteAccount {
     return this.program.coder.accounts.decode("route", data);
   }
-}
-
-export type LegStatusName =
-  | "pending" | "active" | "settled" | "failed" | "skipped" | "withdrawn";
-export const legStatus = (leg: RouteAccount["legs"][number]) =>
-  Object.keys(leg.status)[0] as LegStatusName;
-
-/** The presale fields needed to decide what a route should do next. */
-export interface PresaleTimes {
-  start: number;
-  end: number;
-  buyerMinimum: BN;
-}
-
-export type NextAction =
-  | { kind: "wait"; until: number }
-  | { kind: "enter" | "skip" | "roll"; leg: number }
-  | { kind: "rollInto"; leg: number; next: number }
-  | { kind: "sweep" }
-  | { kind: "done" };
-
-/**
- * What should happen to a route right now? Pure, so the bot and the web page
- * give the same answer. `presales` lines up with `route.legs`.
- */
-export function nextAction(
-  route: RouteAccount,
-  presales: PresaleTimes[],
-  vaultBalance: BN,
-  now: number
-): NextAction {
-  if (route.stopped || route.current >= route.legCount) {
-    return vaultBalance.isZero() ? { kind: "done" } : { kind: "sweep" };
-  }
-  const leg = route.current;
-  const raise = presales[leg];
-  if (legStatus(route.legs[leg]) === "active") {
-    if (now < raise.end) return { kind: "wait", until: raise.end };
-    const next = leg + 1;
-    const canEnterNext =
-      next < route.legCount && now >= presales[next].start && now < presales[next].end;
-    return canEnterNext ? { kind: "rollInto", leg, next } : { kind: "roll", leg };
-  }
-  if (now >= raise.end || vaultBalance.isZero() || vaultBalance.lt(raise.buyerMinimum)) {
-    return { kind: "skip", leg };
-  }
-  return now < raise.start ? { kind: "wait", until: raise.start } : { kind: "enter", leg };
 }

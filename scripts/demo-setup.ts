@@ -2,8 +2,8 @@
  * Stages the demo: a hot raise that is 10x oversubscribed, a quiet raise that
  * is short of its minimum, and one backer's route through both.
  *
- *   npm run demo:setup                       # A closes in 3 min, B in 8 min
- *   A_SECONDS=90 B_SECONDS=240 npm run demo:setup
+ *   pnpm demo:setup                       # A closes in 3 min, B in 8 min
+ *   A_SECONDS=90 B_SECONDS=240 pnpm demo:setup
  *
  * Uses test tokens only. Uses about 0.1 SOL.
  */
@@ -19,7 +19,7 @@ import {
 } from "@solana/spl-token";
 import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import fs from "node:fs";
-import { deriveEscrow, deriveQuoteVault, deriveRoute, OverflowClient, PRESALE_PROGRAM_ID } from "../client";
+import { deriveEscrow, deriveQuoteVault, deriveRoute, OverflowClient, PRESALE_PROGRAM_ID } from "./anchor-client";
 import { chainNow, connection, DEMO_FILE, explorer, presaleProgram, send, wallet } from "./common";
 
 const usd = (n: number) => new BN(n).mul(new BN(1_000_000));
@@ -165,7 +165,7 @@ async function main() {
     )
   );
   console.log(`Saved demo.json. Raise A closes in ${now + A_SECONDS - (await chainNow())}s.`);
-  console.log("Now run: npm run demo:crank");
+  console.log("Now run: pnpm bot");
 }
 
 main().catch((e) => {
