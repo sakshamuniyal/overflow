@@ -52,7 +52,7 @@ pnpm --filter @overflow/web dev   # the new site at http://localhost:3000
 npm --prefix web install && pnpm web:dev   # the first site at http://localhost:5173
 cargo clippy -p overflow --all-targets -- -D warnings   # program lint, as CI runs it
 
-# Test money and test raises on devnet (deploy wallet = RAISE_CREATOR in packages/client/src/devnet.ts)
+# Test money and test raises on devnet (deploy wallet = DEPLOY_WALLET in packages/client/src/devnet.ts; the scheduled job uses DEMO_WALLET)
 pnpm --filter @overflow/bot showcase setup    # once: the test-dollar mint and the faucet's SOL
 COUNT=8 FIRST_MINUTES=20 EVERY_MINUTES=20 pnpm --filter @overflow/bot showcase raises   # hot and quiet raises in turn
 COUNT=2 FIRST_MINUTES=15 EVERY_MINUTES=25 pnpm --filter @overflow/bot showcase raises   # "test now": hot closing in 15 min, quiet in 40
