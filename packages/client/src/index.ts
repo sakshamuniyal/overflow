@@ -14,4 +14,5 @@ export * from "./addresses";
 export * from "./instructions";
 export * from "./next-action";
 export { presaleTimes } from "./presale";
+export * from "./devnet";
 export { overflowErrorMessage, overflowErrorName } from "./errors";
