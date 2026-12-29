@@ -1,33 +1,33 @@
-# Web page spec
+# Website spec
 
-Use Vite, React and TypeScript in `web/`. One page, no backend, usable on a phone. Part 1 has to work alone, because it is tonight's video and the fallback entry.
+`web/` is the website: plain HTML pages built with Vite and TypeScript, no React, no backend, usable on a phone. It is live at https://overflow-brown.vercel.app, and every push to `main` redeploys it on Vercel (project root directory: `web`).
 
-## Part 1: simulator (tonight, about 90 minutes)
-Shows the idea in ten seconds with no wallet.
+**Design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. The typeface is Ysabeau (open licence), served from `web/public/fonts`. Brand files for posts (logos, banner, link preview, screenshots) are in `marketing/`.
 
-**Inputs:** deposit (default $20,000), and for each raise its cap, minimum and what others offered. Two presets:
-- **Demo:** A = $100K cap, $1M offered. B = $50K cap and minimum, $40K offered
-- **$7.9M raise:** A = $100K cap, $7.9M offered. B as above
+## Part 1: simulator (done)
+`web/index.html` is the finished page: the pitch, the simulator, the evidence, how it works, progress and questions. The simulator pours money between two bowls, with a Today / With Overflow switch, three examples (popular raise, the $7.9M raise, first pick fails) and sliders for your deposit and what others put in. It is labelled as a simulation, and the evidence section links its sources and says those raises ran on MetaDAO.
 
-**Display:** a before/after switch. "Today" sends the refund home and raise B fails. "With Overflow" moves it into B, whose bar passes its minimum. Animate the money. That moment is the video.
-
-**Maths** (`web/src/math.ts`):
-```ts
+The page's script is inline. Its refund rule is `settle()`:
+```js
 // total includes this backer's deposit
 if (total < minimum) refund = deposit;               // raise failed
 else if (total > cap) refund = deposit * (total - cap) / total;
 else refund = 0;
 ```
-**Must match these values taken from the real program:**
+`web/src/math.ts` has the same rule in exact 6-decimal maths, rounded down like the program. `tests/sim-math.test.ts` checks `math.ts` against these values taken from the real program, to the last digit, and checks that `settle()` in the page agrees with it to the cent:
+
 | Deposit | Offered by others | Cap | Refund |
 |---|---|---|---|
 | 20,000 | 1,000,000 | 100,000 | 18,039.215686 |
 | 18,039.215686 | 40,000 | 50,000 | 2,498.675145 |
 
-Label it "Simulation". When citing the $7.9M raise, link the source and say it ran on MetaDAO.
+Editing notes:
+- **Footer links** are the `LINKS` list at the top of the page's script.
+- **Asset paths are absolute** (`/fonts/…`, `/img/…`, files in `web/public/`), so any page in `web/` can use them. The link preview (`og:image`) uses the full address.
+- **Keep `cssMinify: false`** in `web/vite.config.ts`. The CSS minifier reorders a font rule and the numbers turn into old-style figures.
 
 ## Part 2: live devnet page (Wednesday)
-Reads the state that `npm run demo:setup` writes to `demo.json`.
+A second page in `web/` (for example `web/live/index.html`, listed as a second build input in `web/vite.config.ts`) that matches Part 1's design and follows the design rule above. Use `web/src/math.ts` for any refund amounts it works out. Reads the state that `npm run demo:setup` writes to `demo.json`.
 
 1. Two raise cards: cap, raised so far, countdown, status. Refresh every 5 seconds.
 2. **"My route":** each step with its amount and explorer link, using `nextAction()` for the "what happens next" line.
@@ -39,4 +39,4 @@ Test dollars: only the demo wallet can mint them. Keep its key off the page. Pre
 If time is short, build 1 and 2 first. Watching a real route roll on its own is enough to ship.
 
 ## Copy
-Plain words: "raise", "refund", "your next choice". Avoid "leg", "crank", "PDA" and "pro rata" on screen. Show a permanent "Devnet, test money only" badge.
+Plain words: "raise", "refund", "your next choice". Avoid "leg", "crank", "PDA" and "pro rata" on screen. On the live page, show a permanent "Devnet, test money only" badge.

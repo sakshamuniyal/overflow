@@ -1,8 +1,11 @@
 import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
 
-// Relative base so the built page works from any static host or subfolder.
 export default defineConfig({
-  plugins: [react()],
+  // Relative base so the built page works from any static host or subfolder.
   base: "./",
+  build: {
+    // Keep off: the CSS minifier reorders a font rule in index.html and the
+    // numbers turn into old-style figures.
+    cssMinify: false,
+  },
 });

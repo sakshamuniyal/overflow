@@ -1,21 +1,400 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0a0c10" />
-    <meta
-      name="description"
-      content="Overflow simulator: when a raise turns your money away, the refund rolls into your next choice."
-    />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2.5' y='7' width='12' height='14' rx='3' fill='none' stroke='%23edf0f5' stroke-width='2'/%3E%3Cpath d='M14.5 9.5c4 0 5.5 2.5 5.5 6' fill='none' stroke='%23f4b740' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='19.5' r='2' fill='%23f4b740'/%3E%3C/svg%3E"
-    />
-    <title>Overflow · Refund simulator</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Overflow</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Deposit once and rank the token raises you want. When one can't take all your money, the rest moves to your next pick by itself.">
+<meta property="og:title" content="Overflow: your refund funds the next founder">
+<meta property="og:description" content="Deposit once and rank the token raises you want. When one can't take all your money, the rest moves to your next pick by itself.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://overflow-brown.vercel.app/img/link-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@overflow_raise">
+<link rel="artifact-thumbnail" href="/img/link-preview.png">
+<link rel="icon" type="image/svg+xml" href="/img/icon.svg">
+<style>
+/* One rule runs the whole page: amber is only ever the visitor's money. */
+@font-face{font-family:Ysabeau;src:url(/fonts/ysabeau.woff2) format("woff2");font-weight:1 1000;font-display:swap}
+:root{color-scheme:only light;--paper:#F1F2F0;--ink:#1A211E;--soft:#59625D;--line:#C9CECA;--amber:#D8860B;--deep:#8A5300}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:40px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:450 19px/1.5 Ysabeau,Optima,"Gill Sans",sans-serif;font-feature-settings:"lnum","kern";-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-weight:300;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(36px,4.4vw,60px);letter-spacing:-.005em}
+h3{font-size:25px;font-weight:400;line-height:1.2}
+p{margin:0;max-width:56ch;text-wrap:pretty}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.24em;text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+section{padding:clamp(80px,11vw,160px) 0}
+.soft{color:var(--soft)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{display:flex;align-items:center;gap:36px;padding:30px 0}
+.brand{display:inline-flex;align-items:center;gap:13px;margin-right:auto;text-decoration:none;font-size:27px;font-weight:450;line-height:1}
+.brand svg{height:29px;width:auto;display:block}
+.nav a:not(.brand){font-feature-settings:"calt" 0,"liga" 0,"clig" 0;text-decoration:none;font-size:18px;padding:10px 0}
+.nav a:not(.brand):hover{text-decoration:underline}
+@media(max-width:640px){.nav{gap:22px;padding:20px 0}.nav .wide{display:none}}
+</style>
+<header class="wrap nav">
+  <a class="brand" href="#top"><svg viewBox="0 0 150 126" aria-hidden="true"><path d="M0 0H100A50 50 0 0 1 0 0Z" fill="#1A211E"/><path d="M50 76H150A50 50 0 0 1 50 76Z" fill="#D8860B"/><path d="M92 0h8v76.5h-8Z" fill="#D8860B"/></svg>Overflow</a>
+  <a class="wide" href="#how">How it works</a>
+  <a href="#progress">Progress</a>
+  <a href="#questions">Questions</a>
+</header>
+
+<style>
+.hero{padding:clamp(20px,2.6vw,36px) 0 0}
+.top{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:clamp(28px,3.4vw,52px);align-items:start}
+h1{font-size:clamp(50px,6.4vw,92px);line-height:.98;letter-spacing:-.015em}
+.lead{font-size:21px;max-width:40ch;margin:28px 0 0}
+.mode{display:flex;gap:28px;margin:clamp(26px,2.6vw,36px) 0 0}
+.mode button,.pre button{font:inherit;color:var(--soft);background:none;border:0;border-bottom:1px solid transparent;padding:9px 0;min-height:44px;cursor:pointer;transition:color .2s,border-color .2s}
+.mode button:hover,.pre button:hover{color:var(--ink)}
+.mode button[aria-pressed=true],.pre button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.mode button[data-m=flow][aria-pressed=true]{border-color:var(--amber);border-bottom-width:2px;padding-bottom:8px}
+.sum{margin-top:18px;min-height:4.3em;max-width:36ch;font-size:21px;line-height:1.42}
+#tank{display:block;width:100%;overflow:visible}
+.dash{margin-top:clamp(20px,2vw,28px)}
+.pre{display:flex;flex-wrap:wrap;gap:0 28px;align-items:center;margin-bottom:22px}
+.pre span{margin-left:auto;font-size:16px}
+.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(28px,4vw,56px);border-top:1px solid var(--line);padding-top:24px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
+.row label{color:var(--soft);font-size:18px}
+.row output{font-size:24px;font-weight:400}
+.row input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.row input::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,var(--c,var(--ink)) var(--p,50%),#A9B0AB var(--p,50%))}
+.row input::-moz-range-track{height:1px;background:linear-gradient(90deg,var(--c,var(--ink)) var(--p,50%),#A9B0AB var(--p,50%))}
+.row input::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-8px;border-radius:50%;background:var(--c,var(--ink));border:0;box-shadow:0 0 0 5px var(--paper)}
+.row input::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--c,var(--ink));border:0;box-shadow:0 0 0 5px var(--paper)}
+#dep{--c:var(--amber)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.rows{grid-template-columns:minmax(0,1fr);gap:10px}.sum{min-height:0}.pre span{margin:8px 0 0;flex-basis:100%}}
+</style>
+<main id="top">
+<div class="hero wrap">
+  <div class="top">
+    <div>
+      <h1>Your refund funds the next founder.</h1>
+      <p class="lead">Deposit once and rank the token raises you want. When one can’t take all your money, the rest moves to your next pick by itself.</p>
+      <div class="mode" role="group" aria-label="Compare what happens to your refund">
+        <button type="button" data-m="today" aria-pressed="false">Today</button>
+        <button type="button" data-m="flow" aria-pressed="true">With Overflow</button>
+      </div>
+      <p class="sum" id="sum" aria-live="polite"></p>
+    </div>
+    <svg id="tank" role="img" aria-label="Two bowls, one for each raise"></svg>
+  </div>
+  <div class="dash">
+    <div class="pre" role="group" aria-label="Examples">
+      <button type="button" data-p="hot">Popular raise</button>
+      <button type="button" data-p="mega">The $7.9M raise</button>
+      <button type="button" data-p="miss">First pick fails</button>
+      <span class="soft">A simulation. Amber is your money, grey is everyone else’s.</span>
+    </div>
+    <div class="rows">
+      <div class="row"><label for="dep">Your deposit</label><output id="depO" for="dep"></output><input id="dep" type="range" min="0" max="7" step="1"></div>
+      <div class="row"><label for="oa">Others in Raise A</label><output id="oaO" for="oa"></output><input id="oa" type="range" min="0" max="17" step="1"></div>
+      <div class="row"><label for="ob">Others in Raise B</label><output id="obO" for="ob"></output><input id="ob" type="range" min="0" max="60000" step="1000"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.why{background:var(--ink);color:#EEF0EC;margin-top:clamp(80px,10vw,144px)}
+.why h2{max-width:20ch}
+.bars{display:flex;justify-content:space-between;height:clamp(90px,13vw,170px);margin:clamp(44px,6vw,84px) 0 16px}
+.bars i{width:1px;background:#EEF0EC;opacity:.42}
+.bars i.in{width:4px;background:#E39A22;opacity:1}
+.why .cap{color:#B4BDB7;font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,4vw,56px);margin-top:clamp(44px,6vw,80px)}
+.why a:focus-visible{outline-color:#EEF0EC}
+@media(max-width:860px){.facts{grid-template-columns:minmax(0,1fr);gap:24px}}
+</style>
+<section class="why" id="why">
+  <div class="wrap">
+    <h2>One raise in November sent about $7.8&nbsp;million home.</h2>
+    <div class="bars" id="bars" role="img" aria-label="79 lines of $100,000 each. One is amber: the money that was accepted."></div>
+    <p class="cap">Each line is $100,000. The amber one got in.</p>
+    <div class="facts">
+      <p>The raise had room for $100,000. Backers offered <a href="https://x.com/MetaDAOProject/status/2119867936429191262">$7.9 million</a>. The rest went back to people who had just said they wanted to fund a startup.</p>
+      <p>A month later, another raise on the same platform had room for $50,000 and drew <a href="https://x.com/MetaDAOProject/status/2131469564172964226">$52,198</a>. Nothing connects the two.</p>
+      <p>Across 23 raises there since April 2025, <a href="https://x.com/raisoor/status/2128454709614952800">one person’s tally</a> has $624.7 million offered and $45.4 million accepted. They ran on MetaDAO, which has no connection to Overflow.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.steps{list-style:none;margin:clamp(48px,6vw,88px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:48px clamp(28px,4vw,56px)}
+.steps svg{display:block;height:112px;width:auto;margin-bottom:28px;overflow:visible}
+.steps p{margin-top:10px;font-size:18px;color:var(--soft)}
+.any{margin-top:clamp(48px,6vw,80px);padding-top:24px;border-top:1px solid var(--line);max-width:none}
+@media(max-width:980px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.steps{grid-template-columns:minmax(0,1fr);gap:40px}.steps svg{height:92px;margin-bottom:20px}}
+</style>
+<section id="how">
+  <div class="wrap">
+    <h2>One deposit, up to three raises</h2>
+    <ol class="steps" id="steps">
+      <li><h3>Rank</h3><p>Pick up to three raises, in the order you want them. Each has to end after the one before it.</p></li>
+      <li><h3>Deposit</h3><p>Sign once. All your money goes into your first pick.</p></li>
+      <li><h3>Get cut</h3><p>Too many backers? You keep a share and the rest is refunded. If the raise misses its minimum, you get everything back.</p></li>
+      <li><h3>Roll on</h3><p>The refund goes into your next pick with no second signature. Whatever is left after your last pick returns to your wallet.</p></li>
+    </ol>
+    <p class="any">You can stop at any point. If a raise is still open, your money comes out of it and back to you.</p>
+  </div>
+</section>
+
+<style>
+.who{padding-top:0}
+.who .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px clamp(40px,8vw,120px)}
+.who h2{font-size:clamp(32px,3.5vw,46px);max-width:14ch}
+.who p{margin-top:22px;max-width:44ch}
+@media(max-width:860px){.who .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="who">
+  <div class="wrap">
+    <div>
+      <h2>For backers who keep getting refunded</h2>
+      <p>People over-commit to popular raises because they expect to be cut. With Overflow, whatever is cut goes to something else you chose, so you can commit what you mean.</p>
+    </div>
+    <div>
+      <h2>For founders one push from their goal</h2>
+      <p>You are reaching people whose money was just turned away and who already ranked your raise. If nobody fills the gap, a raise that misses its minimum gives everything back.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.prog{background:#fff}
+.prog .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px clamp(40px,8vw,120px);align-items:start}
+.list{margin:clamp(32px,4vw,56px) 0 0}
+.list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;padding:20px 0;border-top:1px solid var(--line)}
+.list dt{font-size:21px}
+.list dd{margin:0}
+.list .s{grid-row:1;grid-column:2;color:var(--soft);line-height:1.7}
+.list .d{grid-column:1/-1;color:var(--soft);font-size:18px;max-width:48ch}
+.led>div{padding:14px 0}
+.led dt{font-size:19px;color:var(--soft)}
+.led dd{font-size:21px;font-feature-settings:"lnum","tnum";text-align:right}
+.led .y dd{color:var(--deep)}
+.fine{margin-top:18px;font-size:17px}
+@media(max-width:860px){.prog .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="prog" id="progress">
+  <div class="wrap">
+    <div>
+      <h2>What’s built so far</h2>
+      <dl class="list">
+        <div><dt>The refund program</dt><dd class="s">Done</dd><dd class="d">20 tests pass against Meteora’s own Presale Vault code, including failed raises, early exits and attempts to redirect money.</dd></div>
+        <div><dt>A bot that moves refunds</dt><dd class="s">Done</dd><dd class="d">Anyone can run it, and it can only send money to your next pick or back to you.</dd></div>
+        <div><dt>Solana’s test network</dt><dd class="s">Next</dd><dd class="d">Two test raises and a page where you can watch a refund move.</dd></div>
+        <div><dt>Real money</dt><dd class="s">Not yet</dd><dd class="d">The code hasn’t been audited. Until it is, Overflow uses test tokens only.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2>From a full test run</h2>
+      <dl class="list led">
+        <div class="y"><dt>Deposited into Raise A</dt><dd>$20,000.00</dd></div>
+        <div><dt>Offered to Raise A, with room for $100,000</dt><dd>$1,020,000.00</dd></div>
+        <div class="y"><dt>Refund rolled into Raise B</dt><dd>$18,039.22</dd></div>
+        <div><dt>Raise B before the roll, needing $50,000</dt><dd>$40,000.00</dd></div>
+        <div><dt>Raise B after the roll</dt><dd>$58,039.22</dd></div>
+        <div class="y"><dt>Returned to the backer</dt><dd>$2,498.68</dd></div>
+      </dl>
+      <p class="fine soft">Run on a local copy of Solana with test money, 29 December 2026.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.qa .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px clamp(28px,5vw,80px);align-items:start}
+.qa details{border-top:1px solid var(--line)}.qa details:last-child{border-bottom:1px solid var(--line)}
+.qa summary{font-size:23px;line-height:1.3;padding:22px 48px 22px 0;cursor:pointer;list-style:none;position:relative}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before,.qa summary::after{content:"";position:absolute;right:4px;top:37px;width:15px;height:1px;background:var(--ink);transition:transform .25s}
+.qa summary::after{transform:rotate(90deg)}
+.qa details[open] summary::after{transform:none}
+.qa details p{padding:0 48px 28px 0;color:var(--soft)}
+@media(max-width:860px){.qa .wrap{grid-template-columns:minmax(0,1fr)}.qa details p{padding-right:0}}
+</style>
+<section class="qa" id="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div>
+      <details open><summary>Can Overflow take my money?</summary><p>The program has no instruction that sends funds anywhere except the raises you ranked or your own wallet. Whoever holds the program’s upgrade key could change that, so a real launch would need that key locked or shared, and an audit.</p></details>
+      <details><summary>Who moves the refund?</summary><p>Anyone can. We run a bot, but a stranger can trigger the same step and gains nothing by it. If nobody does it before your next pick closes, the money comes back to you.</p></details>
+      <details><summary>Does rolled money crowd out a raise’s other backers?</summary><p>It can. When a raise is over its limit, more money means a smaller share for each person. Rolled money helps most when a raise would otherwise fail. Letting founders choose whether to accept it is a planned next step.</p></details>
+      <details><summary>Which raises does it work with?</summary><p>Raises on Meteora’s Presale Vault that split tokens by how much each person put in, are open to everyone and use the same currency. Each one has to end later than the raise before it, because a refund only exists once a raise is over.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing today. The plan is a small fee paid by the founder who receives rolled money. That isn’t built.</p></details>
+      <details><summary>Is Meteora behind this?</summary><p>No. Overflow is built on Meteora’s public Presale Vault, which is in beta. Meteora hasn’t reviewed or endorsed it.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{padding:0 0 56px}
+footer .wrap{border-top:1px solid var(--ink);padding-top:32px;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px clamp(28px,5vw,80px)}
+footer p{font-size:17px}
+#links{display:flex;flex-wrap:wrap;gap:6px 28px;margin-bottom:18px}
+@media(max-width:860px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" style="align-self:start"><svg viewBox="0 0 150 126" aria-hidden="true"><path d="M0 0H100A50 50 0 0 1 0 0Z" fill="#1A211E"/><path d="M50 76H150A50 50 0 0 1 50 76Z" fill="#D8860B"/><path d="M92 0h8v76.5h-8Z" fill="#D8860B"/></svg>Overflow</a>
+    <div>
+      <div id="links"></div>
+      <p class="soft">Built by Saksham Uniyal for Shipmas on Meteora Eco, December 2026. In development, test money only. Nothing here is an offer or investment advice.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+// Footer links. Add the repo here once it is public.
+const LINKS=[["@overflow_raise","https://x.com/overflow_raise"],["@0xuniyal","https://x.com/0xuniyal"],["Meteora’s Presale Vault","https://docs.meteora.ag/developer-guides/presale-vault"]];
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+$('#links').innerHTML=LINKS.map(([t,u])=>`<a href="${u}">${t}</a>`).join('');
+$('#bars').innerHTML=Array.from({length:79},(_,i)=>`<i${i?'':' class="in"'}></i>`).join('');
+
+// ---- the maths, same rule as Meteora's Presale Vault ----
+const settle=(mine,others,room,min)=>{
+  const total=mine+others;
+  if(total<min)return{ok:false,total,got:0,back:mine};
+  const back=total>room?mine*(total-room)/total:0;
+  return{ok:true,total,got:mine-back,back};
+};
+const A_ROOM=1e5,A_MIN=5e4,B_ROOM=5e4;
+const DEP=[1e3,2e3,5e3,1e4,2e4,3e4,5e4,1e5];
+const OA=[0,1e4,2e4,3e4,5e4,75e3,1e5,15e4,2e5,3e5,5e5,75e4,1e6,15e5,2e6,3e6,5e6,79e5];
+const PRE={hot:[4,12,40000],mega:[4,17,40000],miss:[4,2,40000]};
+const s={mode:'flow',dep:4,oa:12,ob:40000};
+const result=()=>{
+  const dep=DEP[s.dep],oa=OA[s.oa],flow=s.mode==='flow';
+  const A=settle(dep,oa,A_ROOM,A_MIN),roll=flow?A.back:0,B=settle(roll,s.ob,B_ROOM,B_ROOM);
+  return{dep,oa,ob:s.ob,flow,A,B,roll,home:flow?B.back:A.back,inn:A.got+B.got};
+};
+window.overflowSettle=settle;
+
+const usd=n=>'$'+n.toLocaleString('en-US',{maximumFractionDigits:0});
+const cents=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k;
+
+// How far below the rim the surface sits when a half-round bowl is `f` full, by area. 0 = brim, 1 = empty.
+const depth=f=>{f=cl(f);let a=0,b=1;for(let i=0;i<22;i++){const d=(a+b)/2;(Math.acos(d)-d*Math.sqrt(1-d*d))/(Math.PI/2)>f?a=d:b=d}return(a+b)/2};
+
+// ---- the picture ----
+const INK='#1A211E',LINE='#AEB5B0',AMB='url(#am)',GREY='url(#gr)';
+const defs=`<defs><linearGradient id="am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8A02A"/><stop offset="1" stop-color="#CC7A06"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3D8D3"/><stop offset="1" stop-color="#BCC3BD"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient></defs>`;
+const seg=(cx,y,r,d)=>{const h=Math.sqrt(Math.max(0,1-d*d))*r;return`M${cx-h} ${y+d*r}H${cx+h}A${r} ${r} 0 0 1 ${cx-h} ${y+d*r}Z`};
+// a bowl holding `g` of other people's money under `m` of yours
+const bowl=(cx,y,r,g,m,swell=0)=>{
+  const q=r-5,t=cl(g+m);let o=`<path d="${seg(cx,y,r,0)}" fill="url(#gl)"/>`;
+  if(m>.0004){const dt=depth(t),h=Math.sqrt(1-dt*dt)*q;o+=`<path d="${seg(cx,y,q,dt)}" fill="${AMB}"/>`;if(swell>0)o+=`<path d="M${cx-h} ${y+.5}Q${cx} ${y-6*swell} ${cx+h} ${y+.5}Z" fill="#E8A02A"/>`}
+  if(g>.0004){const dg=Math.max(depth(g),m>.0004?depth(t)+3/q:0);o+=`<path d="${seg(cx,y,q,dg)}" fill="${GREY}"/>`;if(m>.0004){const h=Math.sqrt(Math.max(0,1-dg*dg))*q;o+=`<path d="M${cx-h} ${y+dg*q}H${cx+h}" stroke="#F1F2F0" stroke-width="1"/>`}}
+  return o+`<path d="M${cx-r} ${y}A${r} ${r} 0 0 0 ${cx+r} ${y}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
+};
+// falling water thins as it speeds up, so the pour tapers
+let uid=0;
+const pour=(x,y,y2,w,dir,k)=>{if(k<=0)return'';const a=x+dir*1.5,b=a+dir*w,m=a+dir*w/2,e=w*.31,id='k'+(uid++%4);
+  return`<clipPath id="${id}"><rect x="${Math.min(x-dir*16,b+dir*4)}" y="${y-8}" width="${20+w+6}" height="${(y2-y+8)*k}"/></clipPath><path clip-path="url(#${id})" d="M${x-dir*15} ${y+.5}Q${x-dir*4} ${y-2.6} ${a} ${y-2.2}C${b} ${y-2.2} ${b} ${y+4} ${b-dir*w*.04} ${y+18}Q${m+dir*e*1.15} ${mix(y,y2,.5)} ${m+dir*e} ${y2}H${m-dir*e}Q${m-dir*e*1.15} ${mix(y,y2,.5)} ${a+dir*w*.02} ${y+16}Q${a} ${y+3} ${x-dir*3} ${y+2.4}Z" fill="#D8860B"/>`};
+const rings=(x,y,k)=>k<=0?'':`<g fill="none" stroke="#fff" stroke-width="1" opacity="${.75*k}"><path d="M${x-13} ${y+3.5}q13 4 26 0"/><path d="M${x-24} ${y+7}q24 6 48 0" opacity=".6"/></g>`;
+
+const svg=$('#tank'),END=5;
+const draw=t=>{
+  const r=result(),W=svg.clientWidth||560,small=W<470;
+  const R=small?W/4.72:Math.min((W-184)/3.3,150),gap=R*(small?.62:.5),x0=R*.3+2,top=14;
+  const A={x:x0+R,y:top},B={x:x0+2*R,y:top+R+gap},H={l:x0-R*.3,r:x0+R*1.85,y:top+2*(R+gap),d:R*.3};
+  const Ht=H.y+H.d+8;svg.setAttribute('viewBox',`0 0 ${W} ${Ht}`);svg.style.height=Ht+'px';
+  const fa=ease(t/1.3),aOver=r.A.total>A_ROOM,out1=r.A.back>0;
+  const h1=ease((t-1.3)/.7),r1=ease((t-1.8)/1.3),out2=r.flow&&r.roll>0&&r.B.back>.5;
+  // the pour into the last bowl starts when that bowl brims, or when it closes short of its goal
+  const brim=r.B.ok?cl((B_ROOM-r.ob)/Math.max(1,r.roll),0,1):1,t2=r.B.ok?1.9+brim*1.0:3.4,h2=ease((t-t2)/.6),r2=ease((t-t2-.25)/1.3),close=ease((t-3.5)/1.1);
+  // bowl A
+  let am,ag;
+  if(aOver){am=r.dep/r.A.total*fa;ag=mix(.5,1-r.dep/r.A.total,fa)}
+  else{am=r.dep/A_ROOM*fa;ag=r.oa/A_ROOM*mix(.6,1,fa);if(!r.A.ok){am*=1-r1;ag*=1-r1}}
+  // bowl B
+  let bg=cl(r.ob/B_ROOM),bm=Math.min(r.roll*r1/B_ROOM,1-bg),ghost=0;
+  if(r.B.ok){bg=mix(bg,cl((Math.min(r.B.total,B_ROOM)-r.B.got)/B_ROOM),close);bm=mix(bm,r.B.got/B_ROOM,close)}
+  else{ghost=cl((r.ob+r.roll)/B_ROOM);bg*=1-close;bm*=1-(r.flow&&r.roll?close:0)}
+  const hk=r.flow?r2:r1,hm=r.home/r.dep*hk;
+  const wide=v=>cl((small?3.5:5)+(small?5.5:8)*Math.sqrt(v/r.dep),small?3.5:5,small?9:13);
+  const surf=(bw,f)=>bw.y+depth(f)*(R-5);
+  // the tray
+  const cw=H.r-H.l,cr=(cw*cw/4+H.d*H.d)/(2*H.d),tray=`M${H.l} ${H.y}A${cr} ${cr} 0 0 0 ${H.r} ${H.y}`,ty=H.y+H.d*(1-hm*.94);
+  let o=defs;
+  const name=small?18:21,f=small?15:17,lx=small?x0+3*R+12:x0+3*R+34;
+  const lead=(x,y)=>x<lx-14?`<path d="M${x} ${y}H${lx-10}" stroke="${LINE}" stroke-width="1"/>`:'';
+  const put=(y,ti,ls,st,good,on)=>`<text x="${lx}" y="${y+name*.3}" font-size="${name}" font-weight="500" fill="${INK}">${ti}</text>`+ls.map((l,i)=>`<text x="${lx}" y="${y+name*.3+f*1.42*(i+1)}" font-size="${f}" fill="#59625D">${l}</text>`).join('')+(on>0?`<text x="${lx}" y="${y+name*.3+f*1.42*(ls.length+1)}" font-size="${f}" font-weight="600" fill="${good?'#8A5300':INK}" opacity="${on}">${st}</text>`:'');
+  const wA=wide(r.A.back),wB=wide(r.B.back);
+  const xr=A.x+R,xl=A.x-R,xb=B.x-R;
+  o+=lead(xr+wA+12,A.y)+lead(B.x+R+10,B.y)+lead(H.r+10,H.y);
+  o+=bowl(A.x,A.y,R,ag,am,aOver?fa*(1-.55*r1):0);
+  o+=bowl(B.x,B.y,R,bg,bm,r.B.ok&&r.flow&&bg+bm>.995?1:0);
+  if(ghost&&close>0){const d=depth(ghost),h=Math.sqrt(1-d*d)*(R-5);o+=`<path d="M${B.x-h} ${B.y+d*(R-5)}H${B.x+h}" stroke="${LINE}" stroke-width="1" stroke-dasharray="3 4" opacity="${close}"/>`}
+  o+=`<path d="${tray}Z" fill="url(#gl)"/><clipPath id="tr"><path d="M${H.l+5} ${H.y}A${cr} ${cr} 0 0 0 ${H.r-5} ${H.y-.01}Z"/></clipPath>`+(hm>0?`<rect clip-path="url(#tr)" x="${H.l}" y="${ty}" width="${cw}" height="${H.d}" fill="${AMB}"/>`:'')+`<path d="${tray}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
+  if(out1){const y2=r.flow?surf(B,bg+bm)+1:Math.min(ty+2,H.y+H.d*.8);o+=pour(r.flow?xr:xl,A.y,y2,wA,r.flow?1:-1,h1);if(h1>=1&&r.flow&&r.B.ok)o+=rings(xr+1.5+wA/2,surf(B,bg+bm),r1)}
+  if(out2)o+=pour(xb,B.y,Math.min(ty+2,H.y+H.d*.82),wB,-1,h2);
+  const amt=(x,y,v,k)=>`<text x="${x}" y="${y}" font-size="${small?16:19}" font-weight="550" fill="#8A5300" opacity="${ease((k-.5)*2)}">${cents(v)}</text>`;
+  if(out1)o+=r.flow?amt(xr+wA+(small?6:12),B.y-gap*.36,r.A.back,h1):amt(xl+(small?8:12),H.y-gap*.24,r.A.back,h1);
+  if(out2)o+=amt(xb+(small?8:12),H.y-gap*.24,r.B.back,h2);
+  const over=r.A.total/A_ROOM,xs=(over>=10?over.toFixed(0):over.toFixed(1))+'x',on1=ease((t-1.2)/.5),on2=ease((t-3.5)/.5);
+  o+=put(A.y,'Raise A',small?[usd(r.A.total),`for ${usd(A_ROOM)}`]:[`${usd(r.A.total)} offered`,`Room for ${usd(A_ROOM)}`],!r.A.ok?(small?'Failed':'Missed its minimum'):aOver?(small?`${xs} over`:`${xs} oversubscribed`):'Took it all',false,on1);
+  o+=put(B.y,'Raise B',small?[usd(r.ob+r.roll*r1),`of ${usd(B_ROOM)}`]:[`${usd(r.ob+r.roll*r1)} in`,`Needs ${usd(B_ROOM)}`],r.B.ok?'Funded':small?'Failed':'Missed its goal',r.B.ok&&r.flow&&r.roll>0,on2);
+  o+=put(H.y,'Your wallet',[small?cents(r.home*hk):`${cents(r.home*hk)} back`],'',0,0);
+  svg.innerHTML=o;
+};
+const words=()=>{
+  const r=result(),t=settle(r.dep,r.oa,A_ROOM,A_MIN),b1=settle(t.back,r.ob,B_ROOM,B_ROOM);
+  const save=r.ob<B_ROOM&&b1.ok?' Raise B gets funded instead of failing.':'',inn=t.got+b1.got;
+  $('#sum').textContent=t.back<1?`Raise A had room for all of your ${usd(r.dep)}. There is nothing to ${r.flow?'roll':'refund'}.`
+    :r.flow?(inn>t.got+.5?`${usd(inn)} of your ${usd(r.dep)} reaches founders. Today it would be ${usd(t.got)}.${save}`:`Raise B missed its goal even with your refund, so ${usd(r.home)} came back to you.`)
+    :`${t.back>=r.dep?'All':usd(t.back)} of your ${usd(r.dep)} goes home.${r.ob>=B_ROOM?'':' Raise B misses its goal.'}`;
+  svg.setAttribute('aria-label',`Raise A: ${usd(r.A.total)} offered, room for ${usd(A_ROOM)}. ${r.flow&&r.roll>0?`${cents(r.roll)} of your refund rolls into Raise B`:`${cents(r.A.back)} goes back to your wallet. Raise B`}${r.flow&&r.roll>0?', which':''} ends ${r.B.ok?'funded':'below its goal'} at ${usd(r.B.total)}.`);
+};
+const sync=()=>{
+  for(const[id,v,txt]of[['dep',s.dep,usd(DEP[s.dep])],['oa',s.oa,usd(OA[s.oa])],['ob',s.ob,usd(s.ob)]]){
+    const e=$('#'+id);e.value=v;e.style.setProperty('--p',v/e.max*100+'%');e.setAttribute('aria-valuetext',txt);$('#'+id+'O').value=txt;
+  }
+  $$('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===s.mode));
+  $$('[data-p]').forEach(b=>b.setAttribute('aria-pressed',PRE[b.dataset.p].join()===[s.dep,s.oa,s.ob].join()));
+  words();
+};
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+let raf=0,now=END;
+const rest=()=>{cancelAnimationFrame(raf);now=END;draw(END)};
+const run=()=>{
+  cancelAnimationFrame(raf);if(still.matches)return rest();
+  const t0=performance.now(),f=x=>{now=cl((x-t0)/1000,0,END);draw(now);if(now<END)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+};
+$$('[data-m]').forEach(b=>b.onclick=()=>{s.mode=b.dataset.m;sync();run()});
+$$('[data-p]').forEach(b=>b.onclick=()=>{[s.dep,s.oa,s.ob]=PRE[b.dataset.p];sync();run()});
+for(const id of['dep','oa','ob'])$('#'+id).oninput=e=>{s[id]=+e.target.value;sync();rest()};
+const ro=new ResizeObserver(()=>draw(now));ro.observe(svg);
+window.overflowShow=(mode,p,t)=>{s.mode=mode;[s.dep,s.oa,s.ob]=PRE[p];sync();cancelAnimationFrame(raf);now=t??END;draw(now)};
+
+window.overflowKit={bowl,pour,rings,defs,seg,depth};
+
+// ---- the four small drawings, on the same grid as the logo ----
+const g=(w,h,i)=>`<svg viewBox="-1 -4 ${w} ${h}" aria-hidden="true">${i}</svg>`,cup=(cx,y,r)=>`<path d="${seg(cx,y,r,0)}" fill="#fff" fill-opacity=".7"/><path d="M${cx-r} ${y}A${r} ${r} 0 0 0 ${cx+r} ${y}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,fill=(cx,y,r,f,c)=>`<path d="${seg(cx,y,r-4,depth(f))}" fill="${c}"/>`;
+const am='#D8860B',gy='#C6CCC7';
+[g(122,112,cup(30,0,30)+cup(60,37,30)+cup(90,74,30)),
+ g(152,112,cup(45,54,45)+fill(45,54,45,.62,am)+`<path d="M43 0h4v66h-4Z" fill="${am}"/>`),
+ g(142,112,cup(45,20,45)+fill(45,20,45,1,am)+fill(45,20,45,.9,gy)+`<path d="M80 18.5H90Q95 18.5 95 24V104H91.5V26Q91.5 22 88 22H80Z" fill="${am}"/>`),
+ g(142,112,cup(42,0,42)+fill(42,0,42,1,gy)+cup(84,62,42)+fill(84,62,42,1,am)+fill(84,62,42,.6,gy)+`<path d="M85.5 -1h3.5V64h-3.5Z" fill="${am}"/>`)
+].forEach((d,i)=>$$('#steps li')[i].insertAdjacentHTML('afterbegin',d));
+
+sync();draw(END);
+document.fonts?.ready.then(()=>run());
+}
+</script>
+</body>
 </html>
