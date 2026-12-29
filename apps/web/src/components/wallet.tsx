@@ -172,7 +172,16 @@ export function WalletButton() {
         onClick={() => setOpen((o) => !o)}
         className="min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2"
       >
-        {connected ? <span className="tabular">Wallet {shortAddress(connected.address)}</span> : "Connect a wallet"}
+        {connected ? (
+          <span className="tabular">
+            <span className="hidden sm:inline">Wallet </span>
+            {shortAddress(connected.address)}
+          </span>
+        ) : (
+          <>
+            Connect<span className="hidden sm:inline"> a wallet</span>
+          </>
+        )}
       </button>
       {open && (
         <div className="absolute right-0 z-20 mt-2 w-72 bg-porcelain py-2 outline outline-1 outline-ink">

@@ -1,4 +1,6 @@
 import { Pour } from "@/components/Pour";
+import { HowItWorks, Progress, Questions, Story, TryIt } from "@/components/Landing";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
 /** The roll in the devnet test run on the Pinocchio build, Tue 29 Dec 2026. */
@@ -9,7 +11,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <main id="main">
-        <section className="mx-auto grid w-[min(1240px,100%-48px)] gap-x-12 gap-y-10 pt-9 pb-24 md:gap-y-14 md:pt-16 lg:grid-cols-12 lg:pt-16">
+        <section className="mx-auto grid w-[min(1240px,100%-48px)] gap-x-12 gap-y-10 pt-9 md:gap-y-14 md:pt-16 lg:grid-cols-12 lg:pt-16">
           <div className="lg:col-span-5 lg:pt-6">
             <h1 className="text-display">Your refund funds the next founder.</h1>
             <p className="mt-6 max-w-[34ch] text-body md:mt-8 md:text-lead">
@@ -32,7 +34,13 @@ export default function Home() {
             <Pour explorer={ROLL} />
           </div>
         </section>
+        <Story />
+        <HowItWorks />
+        <TryIt />
+        <Progress />
+        <Questions />
       </main>
+      <SiteFooter />
     </>
   );
 }

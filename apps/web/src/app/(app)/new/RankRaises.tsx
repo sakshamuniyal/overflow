@@ -8,7 +8,7 @@ import { Notice } from "@/components/Notice";
 import { TestMoneyButton } from "@/components/TestMoney";
 import { useWallet, WalletButton, WithSigner } from "@/components/wallet";
 import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage, testDollarsOf } from "@/lib/chain";
-import { duration, money, when } from "@/lib/format";
+import { amountText, duration, money, when } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
 import { phaseOf, raiseName, standing } from "@/lib/raises";
 
@@ -24,7 +24,7 @@ export function RankRaises() {
   const { data: raises, error: raisesError, refresh: rereadRaises } = usePoll(fetchRaises, 15_000, "raises");
   const now = useChainNow();
   const [picked, setPicked] = useState<Address[]>([]);
-  const [amountText, setAmountText] = useState("20,000");
+  const [typed, setTyped] = useState("20,000");
   const [result, setResult] = useState<{ signature: string; amount: bigint; first: string }>();
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function RankRaises() {
       : undefined;
   /** In the order they close, which is the only order a refund can roll in. */
   const picks = open ? open.filter((r) => picked.includes(r.address)) : [];
-  const amount = parseDollars(amountText);
+  const amount = parseDollars(typed);
 
   const toggle = (r: RaiseView) =>
     setPicked((p) => (p.includes(r.address) ? p.filter((a) => a !== r.address) : p.length >= MOST ? p : [...p, r.address]));
@@ -134,8 +134,8 @@ export function RankRaises() {
           </Notice>
         ) : (
           <AmountField
-            text={amountText}
-            onText={setAmountText}
+            text={typed}
+            onText={setTyped}
             amount={amount}
             funds={funds}
             first={picks[0]}
@@ -220,7 +220,7 @@ function AmountField({
         {funds && funds.dollars > 0n && (
           <button
             type="button"
-            onClick={() => onText(money(funds.dollars).slice(1))}
+            onClick={() => onText(amountText(funds.dollars))}
             className="ml-3 min-h-11 underline underline-offset-[0.24em] hover:decoration-2"
           >
             Use all

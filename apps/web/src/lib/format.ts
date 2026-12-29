@@ -2,14 +2,24 @@ import { ONE_DOLLAR } from "@overflow/math";
 
 const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-/** "$1,960.78": exact, to the cent, rounded down as the program rounds. Whole dollars drop ".00" when `short`. */
+/**
+ * "$1,960.78": to the nearest cent. The program counts in millionths of a
+ * dollar, so a refund of $18,039.215686 shows as $18,039.22, as in the hero.
+ * Whole dollars drop ".00" when `short`.
+ */
 export function money(units: bigint, { short = false } = {}): string {
   const negative = units < 0n;
   const abs = negative ? -units : units;
-  const cents = (abs * 100n) / ONE_DOLLAR;
+  const cents = (abs * 100n + ONE_DOLLAR / 2n) / ONE_DOLLAR;
   const whole = group((cents / 100n).toString());
   const part = (cents % 100n).toString().padStart(2, "0");
   return `${negative ? "−" : ""}$${whole}${short && part === "00" ? "" : `.${part}`}`;
+}
+
+/** "19,999.99" for an amount field: rounded down, so it is never more than `units`. */
+export function amountText(units: bigint): string {
+  const cents = (units * 100n) / ONE_DOLLAR;
+  return `${group((cents / 100n).toString())}.${(cents % 100n).toString().padStart(2, "0")}`;
 }
 
 /** "2 h 14 min", "14 min", "45 s". */
@@ -32,7 +42,7 @@ export function when(unixSeconds: number): string {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  });
+  }).replace(/\b(am|pm)\b/, (m) => m.toUpperCase());
 }
 
 /** The first and last four characters of an address. */
