@@ -253,10 +253,10 @@ export const NARROW = build({
 });
 
 export const WIDE = build({
-  view: { width: 640, height: 452 },
+  view: { width: 640, height: 462 },
   r: 128,
   gap: 4,
-  rims: [58, 244, 410],
+  rims: [58, 244, 420],
   dish: { half: 76, depth: 26, gap: 3 },
   stream: 14,
   clear: 3,

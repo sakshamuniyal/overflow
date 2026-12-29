@@ -111,13 +111,20 @@ Left out, as the brief asks: glows, gradients (the cover's bowls had a soft grad
 
 **Owner's approval:** approved on 30 Dec with the hero changes above (labels beside bowls, the dish, the settled path line, streams outside the rim, the 900 px fold, and the names "Rank your raises" and "My picks"). The new site still needs approval before it replaces the live one.
 
-## Where it stands (Tue 29 Dec, 10:35 PM IST, before those changes)
+## Where it stands (Wed 30 Dec, 1:40 AM IST, with the approved changes)
 The hero is built in `apps/web` (Next.js 16.5.3, React 19.3.1, Tailwind 4.3.5 through `@tailwindcss/turbopack`, as the Next.js 16.5 docs set it up). Run it with `pnpm --filter @overflow/web dev`.
-- `src/lib/vessel.ts`: bowl geometry. A raise fills by area, not height.
-- `src/lib/pour.ts`: the pour as a function of time, from `simulate()`. The settled figures are the devnet run's: $1,960.78 kept by Raise A, $18,039.22 rolled, $15,540.54 kept by Raise B, $2,498.68 home.
-- `src/components/Pour.tsx`: the drawing, the wave simulation and the figures.
-- Screenshots: `docs/design/hero-desktop.png`, `hero-desktop-pouring.png`, `hero-phone.png`, `hero-phone-settled.png`.
+- `src/lib/vessel.ts`: vessel geometry, a half bowl or a shallow dish. Both fill by area, not height.
+- `src/lib/pour.ts`: the pour as a function of time, from `simulate()`, in two layouts: one for a phone and one from 32rem (512 px) of drawing width. The settled figures are the devnet run's: $1,960.78 kept by Raise A, $18,039.22 rolled, $15,540.54 kept by Raise B, $2,498.68 home. The dish holds the whole $20,000 deposit, so what comes home fills it by its share of that (12.5%).
+- `src/components/Pour.tsx`: both drawings, the wave simulation and the figures. The page holds both drawings and CSS shows one, chosen by the figure's own width; only the one on screen pours.
+- Screenshots in `docs/design/`: `hero-desktop.png` (1440 × 900, after the pour), `hero-desktop-pouring.png`, `hero-desktop-780.png` (1440 × 780), `hero-phone.png` and `hero-phone-settled.png` (390 × 844), `hero-phone-pouring.png`, and `hero-lip.png` (Raise A's lip at 5 times, mid-pour).
 
-Checked: production build, served and screenshotted at 1440 × 900, 820 × 1180 and 390 × 844, with and without reduced motion. The figures finish at the exact settled amounts, and the numbers keep their lining figures after minification. The per-frame maths takes about 0.01 ms. The palette's contrast ratios were measured on 30 Dec and match the table above. Not yet checked: the frame rate on a real phone, keyboard focus order, contrast on the finished pages. Those belong to Step 6.
+Checked on the production build, in headless Chromium:
+- **The fold.** At 1440 × 900 and at 1440 × 780, the headline, the main button, the whole drawing, its caption and "Play again" are all on screen; the control ends at 759 px at 780.
+- **Figures beside the vessels.** Measured at 360, 390, 430, 560, 820, 1024 and 1440 px wide: no two sets of figures overlap, and the smallest gap between them is 18 px (at 360). Lines break only between phrases. A mid-sentence amount holds the width of its final value while it rolls, so no line rewraps; Raise B's two status wordings share one place, and the first is never the longer.
+- **Streams and rims.** Each overflow clears the top of its wall by 3 units (2.5 on a phone) and lands inside the next vessel; the porcelain hairline between amber and pewter stays.
+- **Motion.** Sampled every millisecond in both layouts, every figure only rises and never passes its settled amount; Raise B's status changes once. With throttling off, the pour ends on the exact settled amounts, and the browser drew over 600 frames a second while it ran, so a frame's work is far inside 16.6 ms. Headless Chromium otherwise slows animation frames to about 2 a second after 2 seconds, so its mid-pour pictures are of a slowed pour.
+- **Reduced motion.** The settled state, path lines included, shows at once; "Show each step" steps through four still pictures.
+
+Not yet checked: the frame rate on a real phone, keyboard focus order, contrast on the finished pages. Those belong to Step 6.
 
 The links in the header and the buttons point at pages that Step 5 builds; for now they give Next.js's 404 page.
