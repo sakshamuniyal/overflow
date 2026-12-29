@@ -9,7 +9,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@overflow/client": "workspace:*",
     "@overflow/math": "workspace:*",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.19.0",
+    "@solana/kit": "8.7.0",
+    "@solana/react": "8.7.0",
+    "@solana/sysvars": "8.7.0",
+    "@solana/wallet-standard-features": "1.5.0",
+    "@wallet-standard/react": "1.0.3",
+    "@wallet-standard/ui": "1.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

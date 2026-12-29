@@ -15,7 +15,8 @@ const links = [
   { href: "/route", label: "My picks" },
 ];
 
-export function SiteHeader() {
+/** `actions` sits at the end of the bar: the wallet control on the app pages. */
+export function SiteHeader({ actions }: { actions?: React.ReactNode }) {
   return (
     <header className="mx-auto w-[min(1240px,100%-48px)] pt-3 md:pt-8">
       <a
@@ -39,8 +40,9 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
+        {actions && <div>{actions}</div>}
         {/* On a phone the links fold into a disclosure that needs no JavaScript. */}
-        <details className="group relative md:hidden">
+        <details className="group relative ml-6 md:hidden">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-body [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">Menu</span>
             <span className="hidden group-open:inline">Close</span>
