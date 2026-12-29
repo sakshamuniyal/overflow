@@ -44,6 +44,7 @@ A pnpm workspace (`pnpm-workspace.yaml`): `apps/*`, `packages/*` and `tests`. `w
 pnpm install
 pnpm test              # 38 tests, about 11 seconds, no Solana tools needed
 pnpm test:fuzz         # 2,000 random sequences on the old and new binaries, about 45 minutes
+pnpm test:live         # the 38 tests against Meteora's live build (tests/reference/presale-devnet.so); test:fuzz:live for the fuzz run
 pnpm typecheck         # root scripts plus every package
 pnpm generate          # rebuild packages/client/src/generated after changing target/idl/overflow.json
 pnpm build:program     # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
@@ -110,4 +111,5 @@ The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turn
 - **The secret scan flags public addresses** that follow the word "key". Check each finding by hand; add a known false one to `.gitleaksignore` by its fingerprint (commit:file:rule:line).
 - **A wallet is only restored if it already lists the account.** `@solana/react` keeps the choice in localStorage but cannot reconnect; `Reconnect` in `apps/web/src/components/wallet.tsx` asks the wallet with `standard:connect` and `silent: true`.
 - **The test-money endpoint's key** comes from `FAUCET_KEY` (the key file's JSON) or `FAUCET_KEY_FILE` (a path, for local runs in `apps/web/.env.local`, which is git-ignored). Without either it answers 503.
+- **Deploy the new site from a clean checkout.** The repo folder holds git-ignored keys (`target/deploy/overflow-keypair.json`, `apps/web/.env.local`) and `vercel deploy` uploads the folder it runs in. Make a checkout of tracked files only (`git worktree add --detach ../overflow-preview HEAD`) and deploy from there: `vercel deploy --scope saksham-projects-1221 --project overflow-app --yes --build-env ENABLE_EXPERIMENTAL_COREPACK=1`. The Vercel project `overflow-app` has root `apps/web` and Node 26. Its first deploy became its production address, https://overflow-app-nine.vercel.app; later ones are previews. The live project `overflow` still builds `web/`.
 - **Picks must close in order.** The program refuses picks that do not close later than the one before (`LEGS_NOT_STAGGERED`), so Rank your raises orders them by closing time and leaves out raises closing within a minute.

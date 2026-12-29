@@ -58,7 +58,7 @@ Two full demo routes ran on devnet on 29 Dec, one on each build, with the same r
 
 ## Known limits
 - **Beta dependency.** Presale Vault is in beta. If Meteora changes its account layout, the layout test should be the first to fail, but only after `fixtures/` is refreshed.
-- **Fixture vs devnet.** The binary comes from Meteora's SDK repo (commit `de60813`). The version live on devnet could differ. Both devnet demos gave, to the millionth of a dollar, the amounts the tests give against the fixture; check again if Meteora upgrades it.
+- **Fixture vs the live program.** `fixtures/presale.so` comes from Meteora's SDK repo (commit `de60813`) and is not the build that is live. Devnet and mainnet run the same code (identical ELF bytes, sha256 `d12c94d2…`; only the zero padding after it differs), which adds `CloseMerkleRootConfig` to the fixture's instructions. The devnet dump is `tests/reference/presale-devnet.so`; `PRESALE_SO` picks the binary the tests load, and `pnpm test:live` runs all 38 tests on it (they pass, as on the fixture). Both devnet demos gave, to the millionth of a dollar, the amounts the tests give. Dump it again if Meteora upgrades the program: `solana program dump -u devnet presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj tests/reference/presale-devnet.so`.
 - **Per-buyer limits.** Anything above a raise's per-buyer maximum stays in the vault and joins the next roll.
 - **Bot costs.** Whoever calls `enter_leg` pays a small rent deposit for the escrow and is not repaid.
 - **Route accounts are never closed**, so their rent stays locked.

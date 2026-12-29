@@ -51,7 +51,7 @@ Every push runs [CI](.github/workflows/ci.yml): the program lint, the tests, typ
 ## Known limits
 - **Unaudited.** The program holds other people's money and nobody outside this project has reviewed it. Test money only.
 - **Upgrade key.** The deploy wallet can still change the program. A real launch needs that key locked or shared, and an audit.
-- **Meteora's Presale Vault is in beta.** The tests use Meteora's program from their SDK repo; the version on devnet could differ. Both devnet runs matched the tests to the millionth of a dollar.
+- **Meteora's Presale Vault is in beta, and the live build is not the SDK's.** `fixtures/presale.so`, from Meteora's SDK repo, is an older build than the program live on devnet and mainnet (the same code on both), which adds an instruction, `CloseMerkleRootConfig`. The live build, dumped from devnet, is kept at `tests/reference/presale-devnet.so`. All 38 tests pass on both builds, and CI runs them on both (`pnpm test:live`). Both devnet runs matched the tests to the millionth of a dollar. If Meteora upgrades the program, dump it again.
 - **Which raises work:** Meteora pro rata presales, open to anyone, using the standard SPL Token program, with no deposit fee.
 - **Up to three picks**, each closing after the one before. A refund only exists once a raise closes, so the next must still be open.
 - **The roll needs a trigger.** Anyone can send it, but no bot runs around the clock yet. If nobody triggers it before the next pick closes, that pick is skipped and the money goes on or back to you.

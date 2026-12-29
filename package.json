@@ -7,6 +7,8 @@
   "scripts": {
     "test": "pnpm --filter @overflow/tests test",
     "test:fuzz": "pnpm --filter @overflow/tests test:fuzz",
+    "test:live": "PRESALE_SO=tests/reference/presale-devnet.so pnpm --filter @overflow/tests test",
+    "test:fuzz:live": "PRESALE_SO=tests/reference/presale-devnet.so pnpm --filter @overflow/tests test:fuzz",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "generate": "pnpm --filter @overflow/client generate",
     "build:program": "cargo build-sbf --manifest-path programs/overflow/Cargo.toml --tools-version v1.54 --arch v3 --sbf-out-dir target/deploy",

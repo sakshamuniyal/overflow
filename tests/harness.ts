@@ -183,6 +183,11 @@ export class TestClient {
   }
 }
 
+/** Meteora's presale binary. By default the build from their SDK repo in
+ * `fixtures/`; `PRESALE_SO` names another, such as the live build dumped from
+ * devnet into `tests/reference/presale-devnet.so`. */
+export const PRESALE_SO = path.resolve(root, process.env.PRESALE_SO ?? "fixtures/presale.so");
+
 export class World {
   svm = new LiteSVM();
   admin = Keypair.generate();
@@ -194,7 +199,7 @@ export class World {
 
   /** `program` is the Overflow binary to load; the current build by default. */
   constructor(program = path.join(root, "target/deploy/overflow.so")) {
-    this.svm.addProgramFromFile(addr(PRESALE_PROGRAM_ID), path.join(root, "fixtures/presale.so"));
+    this.svm.addProgramFromFile(addr(PRESALE_PROGRAM_ID), PRESALE_SO);
     this.svm.addProgramFromFile(addr(OVERFLOW_PROGRAM_ID), program);
     const connection = {
       getMultipleAccountsInfo: async (keys: PublicKey[]) => keys.map((k) => this.info(k)),
