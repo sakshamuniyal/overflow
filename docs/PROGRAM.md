@@ -40,7 +40,9 @@ Measured: a roll plus the next entry uses about 158,000 compute units and 730 of
 
 Deployed on devnet at `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa` (SBPF v3), the same bytes the tests run.
 
-**Not tested:** a roll on devnet, vesting presales, or two bots racing each other. Not audited.
+One full demo route ran on devnet on 29 Dec: raise A's refund rolled into raise B, and the leftovers came home (links in `docs/BUILD.md`).
+
+**Not tested:** vesting presales, or two bots racing each other. Not audited.
 
 ## Known limits
 - **Beta dependency.** Presale Vault is in beta. If Meteora changes its account layout, the layout test should be the first to fail, but only after `fixtures/` is refreshed.

@@ -113,7 +113,7 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [ ] Attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate
 - [ ] Upgrade the devnet program at the same address
 - [ ] Full devnet demo: Raise A's refund rolls into Raise B; explorer links sent
-- [ ] Fallback if not passing by Wed 30 Dec, 6 PM: run the demo on the deployed Anchor program first, then carry on
+- [x] Fallback if not passing by Wed 30 Dec, 6 PM: run the demo on the deployed Anchor program first, then carry on. Done early, Tue 29 Dec 8:32 PM (see log)
 
 ### Step 3: clients and bot
 - [ ] pnpm workspace: `apps/web`, `apps/bot`, `packages/client`, `packages/math`, `programs/overflow`, `tests`
@@ -164,3 +164,12 @@ Newest last. Facts only: what ran and what it showed.
 - **8:07 PM. Deployed.** Program **`FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`**, slot 538420336, signature `2VYk91raFDotAu7FC1VAJKqaysJS1JW9oShyQFEkKEAcfhUvtXmJnL2TBsFeg7P99Lsmrirnbp7hdxKHmffE2jy`. Upgrade authority: the deploy wallet `5hB4WPL4v5nrdFPLKkALpLjZ2DjzghRQo4qdxexMjyB7`. `solana program dump` of the deployed program is byte-identical to `target/deploy/overflow.so` (sha256 `d40458c2…`). Explorer: https://explorer.solana.com/address/FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa?cluster=devnet
 - **8:09 PM.** `npm run build:program` (now the v3 command) rebuilds a byte-identical file. **For Step 2:** the Pinocchio program must also build as SBPF v3, and the upgrade must be sent with the 4.5 CLI. Nothing has run against the devnet program yet.
 - **8:20 PM. History rewritten** (owner's request). Backup of every ref first: `~/overflow-backup.bundle`. `git filter-repo` over `main`, `rebuild` and `v0-anchor`: assistant credit lines removed from commit messages, the notes file renamed to `docs/DEVELOPMENT.md` in every commit (mentions updated), one meta tag removed from `web/index.html`. Scan afterwards: no match in any message, tag, ref, filename, file or author. `programs/`, `client/`, `tests/`, `fixtures/` identical to the backup on both branches. `npm test` 26 of 26; a fresh `npm run build:program` is byte-identical to the devnet program. Force-pushed `main` (lease on old `91c9ef5`; new `eced553`), pushed `rebuild` and `v0-anchor`. Both site addresses return 200 with the new build. All commit IDs before this entry changed; the ones above are updated.
+- **8:21 PM.** Devnet demo, first try: `npm run demo:setup` stopped on the public RPC's rate limit (HTTP 429 "Too many requests for a specific RPC call") while creating the raises, before any Overflow instruction ran. Retried unchanged at 8:23 PM: passed.
+- **8:24–8:32 PM. Devnet demo on the deployed Anchor program: Raise A's refund reached Raise B.** Read back from the chain afterwards:
+  - Deposit (open route with $20,000 and enter Raise A): https://explorer.solana.com/tx/2234dQvQ3KrNKjyzUg3hx5R8r8UtkTdb33bpTyPA7DQWWmakaQ3JtvVx9idMmipR1MUpWt5u5ZMeXZWmFkZ72sb3?cluster=devnet
+  - Roll (Raise A's refund of $18,039.215686 collected and deposited into Raise B in one transaction): https://explorer.solana.com/tx/3v7qa8SN1roK2rssg3Dr4Ecb5aRjTfGhdBBMSnB4S9zpkfCnyLS2CSMjnApBUEAc7aJ1hptwew5rkzHJbq16zBwn?cluster=devnet
+  - Raise B closed 16% over its cap; roll: https://explorer.solana.com/tx/G73s21KqL7ruA4Awnrnaub2BEDVGb48HZci78tBTYHqGvNHzXdmejCADRRBZcKZ6axPJv8Q1LzAHcF8b1ExWbd1?cluster=devnet
+  - Final return (sweep of $2,498.675145 to the owner's wallet): https://explorer.solana.com/tx/2m9ZvsrMxcoePip6fMi3w6jL9RR2nkbUKUAjKGZmXnsZwVvR37FxhVsQzdUvrpkYKLh5mRGmnsymGaRLSBvXHipV?cluster=devnet
+  - Token claims: https://explorer.solana.com/tx/5xghqSsZcHvMQixEV6hx3r8SCFfmCpBRAxc51dX9y9QQVg5u4b6XgfZiWVxhLNNePC2aqPpp8tF2WNVU3SqmurY6?cluster=devnet and https://explorer.solana.com/tx/tSM4GzaEqdF2jZxYrgRb4ZzfGnFYuYwLpxFWALvkZV2exGWqJ7nN7HkeFbi8rXSB9Q8AqZvro77hW7jV5wxJDoS?cluster=devnet
+  - Route `CQrA9pqB4wQDiTTnEr22UXofJfZJXm6QGRz5aN6Em2bq`: leg A settled (in $20,000, back $18,039.215686), leg B settled (in $18,039.215686, back $2,498.675145), vault $0. Raise B's total was $58,039.22 against a $50,000 minimum; without the refund it had $40,000 and would have failed. Test tokens on devnet; the raises were staged by `demo:setup`, not real.
+

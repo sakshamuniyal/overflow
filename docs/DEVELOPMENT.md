@@ -30,8 +30,8 @@ Website and brand:
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
-- [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, byte-identical to the tested build. No roll has run on devnet yet
-- [ ] Run the demo on devnet: raise A's refund rolls into raise B
+- [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, byte-identical to the tested build. One full demo route has run on it
+- [x] Run the demo on devnet: raise A's refund rolled into raise B (Tue 29 Dec; links in `docs/BUILD.md`)
 - [ ] `web/`: live demo page (WEB.md part 2)
 - [ ] Videos, posts, submission
 

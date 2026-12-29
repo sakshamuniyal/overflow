@@ -21,7 +21,7 @@ Ship It opens at 4:30 AM.
 - [x] **10:00** Install Solana CLI and Anchor 0.31.1 if missing (`solana --version`, `anchor --version`). Done Tue 29 Dec
 - [x] **10:45** `anchor keys sync && anchor build && npm test`. Done Tue 29 Dec; the build is now `npm run build:program` (SBPF v3)
 - [x] **11:15** Deploy to devnet. Done Tue 29 Dec with the Agave 4.5 CLI, not `anchor deploy` (see docs/DEVELOPMENT.md)
-- [ ] **11:45** `npm run demo:setup`, then `npm run demo:crank`. Watch raise A roll into raise B
+- [x] **11:45** `npm run demo:setup`, then `npm run demo:crank`. Watch raise A roll into raise B. Done Tue 29 Dec (links in `docs/BUILD.md`)
 - [ ] **1:00 PM: GO / NO-GO.** Did one roll succeed on devnet?
   - **Yes:** save the explorer links and carry on
   - **No:** give it until 4 PM, then use the fallback below
