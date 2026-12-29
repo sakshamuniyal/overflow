@@ -15,12 +15,14 @@
  *
  * ATTACK_VERBOSE=1 prints each attack and the error it got.
  *
- * The last test is the hole these attacks found in the Anchor version:
- * `enter_leg` took any escrow, so a cranker could buy with a route's money.
+ * After them: the hole these attacks found in the Anchor version (`enter_leg`
+ * took any escrow, so a cranker could buy with a route's money), and a route
+ * whose address and vault someone else got to first.
  */
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
   getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
@@ -497,4 +499,40 @@ describe("a cranker's own escrow in enter_leg", () => {
     assert.equal(w.balance(q, route), 0);
     assert.equal(w.info(deriveEscrow(a.address, route))!.data.readBigUInt64LE(72), BigInt(usd(20_000).toString()));
   });
+});
+
+describe("someone gets to the route's addresses first", () => {
+  // Anyone can send SOL to the route's address, or create its vault and send
+  // tokens to it, before the owner opens it. Neither may block the route.
+  for (const gift of [900_000, 1_000_000]) {
+    it(`opens a route whose address already holds ${gift.toLocaleString("en")} lamports and whose vault already exists`, async () => {
+      const w = new World();
+      const q = w.quoteMint;
+      const a = await w.presale({ cap: 100_000, end: 100 });
+      const owner = w.backer(20_000);
+      const gifter = w.backer(500);
+      const route = deriveRoute(owner.publicKey, 1);
+      const vault = ata(q, route);
+      w.send([SystemProgram.transfer({ fromPubkey: gifter.publicKey, toPubkey: route, lamports: gift })], [gifter]);
+      w.send(
+        [
+          createAssociatedTokenAccountIdempotentInstruction(gifter.publicKey, vault, route, q),
+          createTransferInstruction(ata(q, gifter.publicKey), vault, gifter.publicKey, BigInt(usd(500).toString())),
+        ],
+        [gifter]
+      );
+
+      w.send([await w.client.openRoute({ owner: owner.publicKey, id: 1, quoteMint: q, amount: usd(20_000), presales: [a.address] })], [owner]);
+
+      const account = w.info(route)!;
+      assert.ok(account.owner.equals(OVERFLOW_PROGRAM_ID));
+      assert.equal(account.data.length, 247);
+      // Rent for 247 bytes is 965,625 lamports here: a smaller gift is topped
+      // up to exactly that, a larger one is kept.
+      assert.equal(account.lamports, Math.max(gift, 965_625));
+      assert.equal(w.balance(q, route), 20_500);
+      w.send([await w.client.enterLeg({ cranker: w.admin.publicKey, route, quoteMint: q, presale: a.address })]);
+      assert.equal(w.balance(q, route), 0);
+    });
+  }
 });
