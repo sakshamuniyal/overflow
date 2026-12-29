@@ -30,7 +30,7 @@ Website and brand:
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
-- [ ] Deploy to devnet (nothing has run on devnet yet)
+- [x] Deploy to devnet
 - [ ] `web/`: live demo page (WEB.md part 2)
 - [ ] Videos, posts, submission
 

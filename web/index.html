@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Overflow</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Deposit once and rank the token raises you want. When one can't take all your money, the rest moves to your next pick by itself.">
+<meta name="description" content="Deposit once and rank the token raises you want. When one is oversubscribed, your refund rolls into your next pick by itself.">
 <meta property="og:title" content="Overflow: your refund funds the next founder">
-<meta property="og:description" content="Deposit once and rank the token raises you want. When one can't take all your money, the rest moves to your next pick by itself.">
+<meta property="og:description" content="Deposit once and rank the token raises you want. When one is oversubscribed, your refund rolls into your next pick by itself.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://overflow-brown.vercel.app/img/link-preview.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -81,7 +81,7 @@ h1{font-size:clamp(50px,6.4vw,92px);line-height:.98;letter-spacing:-.015em}
   <div class="top">
     <div>
       <h1>Your refund funds the next founder.</h1>
-      <p class="lead">Deposit once and rank the token raises you want. When one can’t take all your money, the rest moves to your next pick by itself.</p>
+      <p class="lead">Deposit once and rank the token raises you want. When one is oversubscribed, your refund rolls into your next pick by itself.</p>
       <div class="mode" role="group" aria-label="Compare what happens to your refund">
         <button type="button" data-m="today" aria-pressed="false">Today</button>
         <button type="button" data-m="flow" aria-pressed="true">With Overflow</button>
@@ -191,9 +191,9 @@ h1{font-size:clamp(50px,6.4vw,92px);line-height:.98;letter-spacing:-.015em}
     <div>
       <h2>What’s built so far</h2>
       <dl class="list">
-        <div><dt>The refund program</dt><dd class="s">Done</dd><dd class="d">20 tests pass against Meteora’s own Presale Vault code, including failed raises, early exits and attempts to redirect money.</dd></div>
+        <div><dt>The refund program</dt><dd class="s">Done</dd><dd class="d">38 tests pass against Meteora’s own Presale Vault code, including failed raises, early exits and attempts to redirect money.</dd></div>
         <div><dt>A bot that moves refunds</dt><dd class="s">Done</dd><dd class="d">Anyone can run it, and it can only send money to your next pick or back to you.</dd></div>
-        <div><dt>Solana’s test network</dt><dd class="s">Next</dd><dd class="d">Two test raises and a page where you can watch a refund move.</dd></div>
+        <div><dt>Solana’s test network</dt><dd class="s">Done</dd><dd class="d">A test refund of $18,039.22 rolled from one raise into the next on 29 December. <a href="https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet">See the transaction</a>.</dd></div>
         <div><dt>Real money</dt><dd class="s">Not yet</dd><dd class="d">The code hasn’t been audited. Until it is, Overflow uses test tokens only.</dd></div>
       </dl>
     </div>
@@ -207,7 +207,7 @@ h1{font-size:clamp(50px,6.4vw,92px);line-height:.98;letter-spacing:-.015em}
         <div><dt>Raise B after the roll</dt><dd>$58,039.22</dd></div>
         <div class="y"><dt>Returned to the backer</dt><dd>$2,498.68</dd></div>
       </dl>
-      <p class="fine soft">Run on a local copy of Solana with test money, 29 December 2026.</p>
+      <p class="fine soft">Run on Solana’s test network with test money, 29 December 2026.</p>
     </div>
   </div>
 </section>
