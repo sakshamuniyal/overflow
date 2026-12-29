@@ -8,6 +8,14 @@ Built on [Meteora's Presale Vault](https://docs.meteora.ag/helper-products/presa
 
 > Unaudited hackathon project. Devnet and test tokens only.
 
+> [!WARNING]
+> **Do not deploy the code on `main`.** This Anchor version, also kept at tag `v0-anchor`, has an escrow bug: `enter_leg` accepts any escrow, so anyone calling it for someone else's route could pass an escrow of their own and buy with that route's money. Our own attack tests found it. It is fixed on the [`rebuild`](https://github.com/sakshamuniyal/overflow/tree/rebuild) branch, and that fixed version is the one now on devnet.
+
+## On devnet
+- **Program:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Since Tue 29 Dec 2026 it runs the fixed build from `rebuild`.
+- **A refund rolling into the next raise:** [the roll on Solana Explorer](https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet), from a test run with test money.
+- **Current work:** the [`rebuild`](https://github.com/sakshamuniyal/overflow/tree/rebuild) branch, with the fixed program, its client, the bot and the new website.
+
 ## Try it
 **Website and simulator:** https://overflow-brown.vercel.app
 
