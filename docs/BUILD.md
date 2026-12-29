@@ -1,0 +1,154 @@
+# Rebuild plan
+
+The brief for rebuilding Overflow as a production-quality app, saved as given on Tue 29 Dec 2026, 7:43 PM IST. **A new session starts here:** read the brief, then the checklist and log at the bottom, and carry on from the first open item. Keep the checklist and log up to date as you go.
+
+Work happens on the `rebuild` branch. `v0-anchor` tags the code as it was before the rebuild. `main` and the live site stay as they are until the owner approves the new one.
+
+## The brief
+
+Rebuild Overflow as a production-quality app. First save this whole message as docs/BUILD.md with a checklist, and keep it updated so any new session can continue from it.
+
+RULES
+- Devnet only. Never print or commit a private key. Never claim something works unless you ran it.
+- Tag the current code v0-anchor. Work on a branch called rebuild. The live site stays as it is until I approve the new one.
+- Look up current versions and docs before using a library. Don't rely on memory.
+- Commit in small steps. Stop and ask me at every point marked ASK.
+
+STEP 1. Get the address (tonight, by 9 PM IST)
+- Deploy the existing Anchor program to devnet using the version this repo pins: anchor keys sync, anchor build, npm test, anchor deploy --provider.cluster devnet.
+- It needs about 2.1 devnet SOL. If my wallet is short, give me its address and the amount for https://faucet.solana.com.
+- Back up the program keypair outside the repo. We will upgrade this same address later.
+- Give me the program ID and explorer link straight away.
+
+STEP 2. Rewrite the program in Rust without Anchor
+- Use Pinocchio (0.12 or newer) with its token, system and associated-token crates. Remove every Anchor dependency from the program.
+- One file per instruction, plus state, errors, events, checks and the Meteora bridge. Keep unsafe code minimal and explained.
+- Keep the behaviour identical: same 7 instructions, account order, instruction and account bytes (including the 8-byte discriminators), PDA seeds, error numbers from 6000, and event bytes.
+- Replace by hand every check Anchor did for us:
+  - signer, writable, account owner, discriminator and length
+  - exact IDs for System, Token, Associated Token, Memo, Meteora's presale program and its authority
+  - re-derive the route PDA from its stored owner, id and bump
+  - the route vault is the route's own token account for the right mint
+  - owner token accounts have the right mint and still belong to the route owner
+  - reject duplicate writable accounts and unknown status bytes, and use checked maths
+- Handle a route address that someone has already sent SOL to. Create the vault idempotently. Release account borrows before each CPI and re-read balances afterwards.
+- Prove it:
+  - All 20 existing program tests pass against the new binary. Only the test harness may change, and only to map error numbers to names.
+  - Run thousands of random action sequences on the old and new binaries. State, balances and failures must match.
+  - Add an attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate.
+- Upgrade the devnet program, then run one full demo where Raise A's refund rolls into Raise B. Give me the explorer links.
+- If this isn't passing by Wed 30 Dec, 6 PM IST, run the demo on the deployed Anchor version so our entry is safe. Then carry on.
+
+STEP 3. Clients and bot
+- pnpm workspace: apps/web, apps/bot, packages/client, packages/math, programs/overflow, tests.
+- Generate the TypeScript client from the program with Codama, on @solana/kit. Generate Meteora's client from fixtures/presale.idl.json. New code uses no Anchor packages and no web3.js v1.
+- Move the exact bigint refund maths into packages/math and use it everywhere. Keep nextAction() as the only copy of that logic.
+- Bot: retries, clear logs, a health check, safe to run twice at once.
+
+STEP 4. Design
+- Use the frontend-design skill. Start with a short design plan and one finished hero screen on desktop and phone. ASK me to approve it before building the rest.
+- Feel: clean, minimal, classy. Generous space, excellent type, precise details.
+- Keep the name, the logo in marketing/, and one rule: amber only ever means the backer's own money. These are already public. Everything else is open.
+- Motion is part of the design:
+  - One signature movement: money pouring from raise to raise like real liquid, driven by the real numbers.
+  - A scroll story showing a refund going home today, then rolling on with Overflow.
+  - Smooth page changes, rolling numbers, and small responses to what people do.
+  - Nothing moves just for decoration. No scroll hijacking. 60 fps on a mid-range phone. A calm version for reduced motion.
+- Avoid glows, gradients, neon, coin graphics, rows of identical cards and fade-up on every section.
+
+STEP 5. Web app (Next.js, React 19, TypeScript, Tailwind 4, @solana/kit, @solana/react, Wallet Standard)
+- Landing page with the simulator, story, how it works, honest progress and questions.
+- Raises: live devnet raises with cap, amount in and time left.
+- New route: pick and rank up to 3 raises by drag or keyboard, then deposit with one signature.
+- My route: where the money is, what happens next, explorer links, Stop and Claim.
+- Test money: a rate-limited server endpoint. Its key lives only in Vercel's environment settings.
+- Design every state: no wallet, wrong network, no funds, pending, rejected, failed, network down, empty.
+- Show "Devnet, test money only" on every app page. Follow the "Safe to say" list in docs/PITCH.md.
+
+STEP 6. Finish
+- GitHub Actions: Rust format and lint, program tests, typecheck, web build, a browser test of the full route, and a secret scan.
+- Check keyboard use, contrast, phone layout and loading speed. Fix what fails.
+- Deploy a Vercel preview and send me the link. ASK before merging to main or changing the live site. Keep both current addresses working.
+- Update README, docs/DEVELOPMENT.md and docs, including known limits and "unaudited".
+
+DEADLINES (IST)
+- Wed 30 Dec, 6 PM: a refund has rolled on devnet
+- Thu 31 Dec, 2 PM: no new features, only fixes
+- Thu 31 Dec, 5 PM: live and ready to submit
+If time runs short, cut in this order: bot hosting, page transitions, the scroll story. Never cut security checks or tests.
+
+Start with Step 1 now.
+
+## Checklist
+
+Tick an item only after running it and seeing it pass. **ASK** marks a point where work stops until the owner approves.
+
+### Setup
+- [x] Tag the pre-rebuild code `v0-anchor` (commit `91c9ef5`) and work on branch `rebuild`
+- [x] Save this brief as `docs/BUILD.md`
+
+### Step 1: devnet address (by Tue 29 Dec, 9 PM IST)
+- [ ] Install Anchor CLI 0.31.1, the version `Anchor.toml` pins
+- [ ] `anchor keys sync`: new program ID in `lib.rs`, `Anchor.toml` and the IDL
+- [ ] `anchor build`
+- [ ] `npm test` passes
+- [ ] Devnet SOL: about 2.1 needed (deploy wallet had 5 SOL at 7:43 PM, enough)
+- [ ] `anchor deploy --provider.cluster devnet`
+- [ ] Program keypair backed up outside the repo (later upgrades reuse this address)
+- [ ] Program ID and explorer link sent to the owner
+
+### Step 2: program in Rust without Anchor (devnet roll by Wed 30 Dec, 6 PM IST)
+- [ ] Look up current Pinocchio (0.12+), pinocchio-token, -system and -associated-token-account versions and docs
+- [ ] New program crate with no Anchor dependency: one file per instruction, plus state, errors, events, checks and the Meteora bridge; minimal, explained `unsafe`
+- [ ] Byte-identical interface: 7 instructions, account order, 8-byte discriminators, account data, PDA seeds, error numbers from 6000, event bytes
+- [ ] Hand-written checks: signer, writable, owner, discriminator, length
+- [ ] Exact IDs: System, Token, Associated Token, Memo, Meteora presale program and its authority
+- [ ] Route PDA re-derived from stored owner, id and bump
+- [ ] Route vault is the route's own token account for the right mint
+- [ ] Owner token accounts have the right mint and belong to the route owner
+- [ ] Duplicate writable accounts and unknown status bytes rejected; checked maths throughout
+- [ ] Route address pre-funded with SOL still works; vault created idempotently; borrows released before each CPI; balances re-read after
+- [ ] All 20 existing program tests pass against the new binary (harness change only to map error numbers to names)
+- [ ] Differential test: thousands of random action sequences, old vs new binary; state, balances and failures match
+- [ ] Attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate
+- [ ] Upgrade the devnet program at the same address
+- [ ] Full devnet demo: Raise A's refund rolls into Raise B; explorer links sent
+- [ ] Fallback if not passing by Wed 30 Dec, 6 PM: run the demo on the deployed Anchor program first, then carry on
+
+### Step 3: clients and bot
+- [ ] pnpm workspace: `apps/web`, `apps/bot`, `packages/client`, `packages/math`, `programs/overflow`, `tests`
+- [ ] Codama client on `@solana/kit` from the program; Meteora client from `fixtures/presale.idl.json`
+- [ ] No Anchor packages and no web3.js v1 in new code
+- [ ] Exact bigint refund maths in `packages/math`, used everywhere; `nextAction()` stays the only copy of that logic
+- [ ] Bot: retries, clear logs, health check, safe to run twice at once
+
+### Step 4: design
+- [ ] Short design plan (frontend-design skill)
+- [ ] One finished hero screen on desktop and phone
+- [ ] **ASK:** owner approves the plan and hero before anything else is built
+- [ ] Signature movement: money pouring raise to raise, driven by the real numbers
+- [ ] Scroll story: refund going home today, then rolling on with Overflow
+- [ ] Page changes, rolling numbers, small responses to input; calm reduced-motion version; 60 fps on a mid-range phone
+
+### Step 5: web app (Next.js, React 19, TypeScript, Tailwind 4, @solana/kit, @solana/react, Wallet Standard)
+- [ ] Landing: simulator, story, how it works, honest progress, questions
+- [ ] Raises: live devnet raises with cap, amount in, time left
+- [ ] New route: rank up to 3 raises by drag or keyboard, deposit with one signature
+- [ ] My route: where the money is, what happens next, explorer links, Stop and Claim
+- [ ] Test money endpoint, rate-limited; key only in Vercel's environment settings
+- [ ] Every state designed: no wallet, wrong network, no funds, pending, rejected, failed, network down, empty
+- [ ] "Devnet, test money only" on every app page; copy follows "Safe to say" in `docs/PITCH.md`
+
+### Step 6: finish (features frozen Thu 31 Dec, 2 PM; live by 5 PM)
+- [ ] GitHub Actions: Rust format and lint, program tests, typecheck, web build, browser test of the full route, secret scan
+- [ ] Keyboard, contrast, phone layout and loading speed checked; failures fixed
+- [ ] Vercel preview deployed, link sent
+- [ ] **ASK:** owner approves before merging to `main` or changing the live site; both current addresses keep working
+- [ ] README, docs/DEVELOPMENT.md and docs updated, with known limits and "unaudited"
+
+If time runs short, cut in this order: bot hosting, page transitions, the scroll story. Never cut security checks or tests.
+
+## Log
+Newest last. Facts only: what ran and what it showed.
+
+- **Tue 29 Dec, 7:43 PM IST.** Started Step 1. Solana CLI 3.1.10 and avm 1.1.2 present; Anchor 0.31.1 was not installed. Deploy wallet (`~/.config/solana/id.json`) holds 5 devnet SOL. No program keypair existed yet in `target/deploy/`.
