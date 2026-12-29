@@ -25,7 +25,7 @@ export function SiteHeader({ actions }: { actions?: React.ReactNode }) {
       >
         Skip to the content
       </a>
-      <div className="flex flex-wrap items-center gap-x-9">
+      <div className="flex flex-wrap items-center gap-x-5 md:gap-x-9">
         <p className="order-first w-full pb-3 text-caption text-slate md:order-last md:w-auto md:pb-0">
           Devnet, test money only
         </p>
@@ -42,7 +42,7 @@ export function SiteHeader({ actions }: { actions?: React.ReactNode }) {
         </nav>
         {actions && <div>{actions}</div>}
         {/* On a phone the links fold into a disclosure that needs no JavaScript. */}
-        <details className="group relative ml-6 md:hidden">
+        <details className="group relative md:hidden">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-body [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">Menu</span>
             <span className="hidden group-open:inline">Close</span>

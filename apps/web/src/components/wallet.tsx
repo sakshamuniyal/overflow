@@ -10,7 +10,6 @@ import { getWalletFeature, uiWalletAccountBelongsToUiWallet, useConnect, useDisc
 import type { StandardConnectFeature } from "@wallet-standard/features";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CHAIN } from "@/lib/chain";
-import { shortAddress } from "@/lib/format";
 
 const KEY = "overflow:wallet";
 const stateSync = {
@@ -175,7 +174,9 @@ export function WalletButton() {
         {connected ? (
           <span className="tabular">
             <span className="hidden sm:inline">Wallet </span>
-            {shortAddress(connected.address)}
+            {/* The narrowest phones get the first four characters only, so the bar stays on one line. */}
+            {connected.address.slice(0, 4)}…
+            <span className="hidden min-[390px]:inline">{connected.address.slice(-4)}</span>
           </span>
         ) : (
           <>
