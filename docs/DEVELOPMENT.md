@@ -27,6 +27,7 @@ Done and tested on a local chain against Meteora's real presale program:
 - `scripts/demo-setup.ts`: stages a hot raise, a quiet raise and one route. Still on web3.js and the old Anchor client (`scripts/anchor-client.ts`), which nothing else uses
 
 Website and brand:
+- `apps/web` (`@overflow/web`): the new site, Next.js 16 and Tailwind 4. So far only the hero, waiting for approval; plan in `docs/DESIGN.md`. Run it with `pnpm --filter @overflow/web dev`
 - `web/`: the website with its simulator (WEB.md part 1), live at https://overflow-brown.vercel.app. A plain HTML page (`web/index.html`) built with Vite, no React. Pushes to `main` deploy it on Vercel
 - `marketing/`: logos, banner, link preview, post images and screenshots
 

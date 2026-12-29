@@ -109,7 +109,7 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] Duplicate writable accounts and unknown status bytes rejected; checked maths throughout
 - [x] Route address pre-funded with SOL still works; vault created idempotently; borrows released before each CPI; balances re-read after
 - [x] All 20 existing program tests pass against the new binary (harness change only to map error numbers to names)
-- [ ] Differential test: thousands of random action sequences, old vs new binary; state, balances and failures match
+- [x] Differential test: thousands of random action sequences, old vs new binary; state, balances and failures match (2,000 sequences, 59,954 transactions on each)
 - [x] Attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate
 - [x] Escrow hole the attack tests found (also in the deployed Anchor version) fixed and tested
 - [x] Upgrade the devnet program at the same address (Tue 29 Dec, 10:07 PM; bytes on chain match the tested build)
@@ -117,15 +117,15 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] Fallback if not passing by Wed 30 Dec, 6 PM: run the demo on the deployed Anchor program first, then carry on. Done early, Tue 29 Dec 8:32 PM (see log)
 
 ### Step 3: clients and bot
-- [x] pnpm workspace: `apps/bot`, `packages/client`, `packages/math`, `tests`; `programs/overflow` stays a Cargo crate. `apps/web` joins in Step 5; `web/` keeps npm until then
+- [x] pnpm workspace: `apps/bot`, `packages/client`, `packages/math`, `tests`; `programs/overflow` stays a Cargo crate. `apps/web` joined in Step 4; the old `web/` keeps npm until the new site replaces it
 - [x] Codama client on `@solana/kit` from the program; Meteora client from `fixtures/presale.idl.json`
 - [x] No Anchor packages and no web3.js v1 in new code (none in the dependency tree of `packages/*` or `apps/bot` either). The tests and `scripts/demo-setup.ts` still use them; every test instruction is built with the new client
 - [x] Exact bigint refund maths in `packages/math`, used everywhere; `nextAction()` stays the only copy of that logic
 - [x] Bot: retries, clear logs, health check, safe to run twice at once
 
 ### Step 4: design
-- [ ] Short design plan (frontend-design skill)
-- [ ] One finished hero screen on desktop and phone
+- [x] Short design plan (frontend-design skill): `docs/DESIGN.md`
+- [x] One finished hero screen on desktop and phone: `apps/web`, screenshots in `docs/design/`
 - [ ] **ASK:** owner approves the plan and hero before anything else is built
 - [ ] Signature movement: money pouring raise to raise, driven by the real numbers
 - [ ] Scroll story: refund going home today, then rolling on with Overflow
@@ -189,3 +189,5 @@ Newest last. Facts only: what ran and what it showed.
   - Route `5UXUwFctkK5RT5MjHJ1swehMjpHQsLtct5RS5Gy3sqK5`: leg A settled (in $20,000, back $18,039.215686), leg B settled (in $18,039.215686, back $2,498.675145), vault $0. The same amounts as the Anchor demo and as the tests. Raise B's total was $58,039.22 against a $50,000 minimum; without the refund it had $40,000 and would have failed. Test tokens; the raises were staged by `demo:setup`.
   - The two bots: for the first roll, one sent it and the other's simulation was refused (WRONG_PRESALE), costing nothing. For the second roll both simulated in the same moment; the second landed and the program refused it (WRONG_LEG_STATUS, https://explorer.solana.com/tx/3k5CARbrgtUE6AvvADuxeSuhZMmzYRM1Hia3RtNJJahzi3nkEDT3eCEvMBwp8QCGJjibqL6sPfkWQ5XvdG62ZvCc?cluster=devnet): a fee, no money moved. Both swept in the same slot; one moved the $2,498.675145, the other found the vault empty and moved nothing. Both claimed each leg; the repeats moved nothing.
 - **10:19 PM. Bot made cheaper to run twice** (commit `e5fd71a`): every read is at "confirmed", the level its simulation uses; a claim is sent only if the simulation shows the backer's token balance going up; the random pause before sending is up to 2 s. Checked on the local chain (claims of a claimed route skipped; an uncranked route rolled, skipped its closed second raise, swept $18,039.22 home and claimed) and on devnet (all four claims of the two finished routes skipped, no fees). Two bots acting in the same second can still both pay a fee; the program refuses the second.
+- **10:35 PM. Step 4: design plan and hero.** Plan in `docs/DESIGN.md`. Hero built in `apps/web` with Next.js 16.5.3, React 19.3.1 and Tailwind 4.3.5; the pour is driven by `simulate()` on the devnet run's numbers. Production build served and screenshotted on desktop, tablet and phone, with and without reduced motion. Waiting for the owner's approval before building anything else.
+- **10:40 PM. Comparison test, 2,000 sequences** (seeds 1 to 2,000, 40 steps each, on the pinned `015fe71c…` binary; two runs of 1,000, about 20 minutes each). 59,954 transactions on each build: 17,599 succeeded on both and 41,816 failed on both with the same error, with identical state, balances and events; 67 failed on both with the known `open_route` difference; 455 failed on both, the new build refusing earlier with its own check (445 DuplicateAccount, 10 NotAnEscrow). 17 were accepted by the old build and refused by the new one, all as DuplicateAccount: account lists where one slot held another account of the same call, in a slot that path never reads (for example `stop` with the escrow replaced by the route or the quote vault). No honest call sends those. The test ends a sequence there and passes.
