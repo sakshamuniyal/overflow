@@ -12,7 +12,7 @@ function Logo() {
 const links = [
   { href: "/raises", label: "Raises" },
   { href: "/#how", label: "How it works" },
-  { href: "/route", label: "My route" },
+  { href: "/route", label: "My picks" },
 ];
 
 export function SiteHeader() {

@@ -89,8 +89,17 @@ html[data-motion="on"] [data-pour]:not([data-live]) .live {
 .pour[data-active] .figure:not([data-lit]) {
   opacity: 0.35;
 }
-.pour[data-active="0"] [data-bowl="1"] .wall,
-.pour[data-active="1"] [data-bowl="0"] .wall,
-.pour[data-active="2"] .wall {
+.pour[data-active="0"] [data-vessel]:not([data-vessel="0"]) .wall,
+.pour[data-active="1"] [data-vessel]:not([data-vessel="1"]) .wall,
+.pour[data-active="2"] [data-vessel]:not([data-vessel="2"]) .wall {
   stroke: var(--color-pewter);
+}
+
+/* Raise B's status: both wordings share one place, and one shows. */
+.status > * {
+  grid-area: 1 / 1;
+}
+.status:not([data-reached]) > .reached,
+.status[data-reached] > .needs {
+  visibility: hidden;
 }
