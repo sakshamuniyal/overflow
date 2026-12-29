@@ -1,0 +1,68 @@
+name: Demo on devnet
+
+# Keeps the demo going without anyone's laptop. Every 10 minutes it sends any
+# step that is due (rolls, entries, claims, sweeps) and keeps test raises open,
+# one closing within the hour. Devnet and test money only.
+#
+# GitHub runs schedules only from the default branch, so this file is on main,
+# but it runs the code on the rebuild branch.
+#
+# Secrets: DEMO_WALLET_KEY (the demo wallet, 2sJy…9ja, which makes the raises
+# and pays the fees; it has no power over the program) and FAUCET_KEY (mints
+# the test dollars). Never the deploy wallet: it can upgrade the program.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-devnet
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    # Only here: never in a fork, and pull requests cannot start it.
+    if: github.repository == 'sakshamuniyal/overflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      RPC_URL: https://api.devnet.solana.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: rebuild
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@overflow/bot..."
+      - name: Write the keys to files only this job can read
+        env:
+          DEMO_KEY: ${{ secrets.DEMO_WALLET_KEY }}
+          FAUCET_KEY: ${{ secrets.FAUCET_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$DEMO_KEY" > "$RUNNER_TEMP/demo.json"
+          printf '%s' "$FAUCET_KEY" > "$RUNNER_TEMP/faucet.json"
+      - name: Send what is due (rolls, entries, claims, sweeps)
+        env:
+          WALLET: ${{ runner.temp }}/demo.json
+          ROUNDS: "3"
+          POLL_MS: "5000"
+          HEALTH_PORT: "0"
+        run: pnpm --filter @overflow/bot start
+      - name: Keep test raises open
+        if: always()
+        env:
+          WALLET: ${{ runner.temp }}/demo.json
+          FAUCET_WALLET: ${{ runner.temp }}/faucet.json
+        run: pnpm --filter @overflow/bot showcase keep
+      - name: Remove the key files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/faucet.json"

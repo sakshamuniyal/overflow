@@ -1,6 +1,6 @@
 import { refundOf } from "@overflow/math";
 import type { RaiseView } from "./chain";
-import { money } from "./format";
+import { duration, money, when } from "./format";
 
 export type Phase = "upcoming" | "open" | "closed";
 
@@ -38,3 +38,11 @@ export function standing(r: RaiseView, phase: Phase): string {
 /** What this raise would send back from `deposit` if it closed as it stands, with the deposit in. */
 export const refundIfClosedNow = (r: RaiseView, deposit: bigint) =>
   refundOf({ cap: r.cap, minimum: r.minimum, others: r.offered }, deposit);
+
+/** What to say when no raise is open: when the next one opens, or plainly that none is on its way yet. */
+export function noneOpen(raises: RaiseView[], now: number): string {
+  const next = raises.filter((r) => phaseOf(r, now) === "upcoming").sort((a, b) => a.start - b.start)[0];
+  return next
+    ? `No raise is open right now. The next one, ${raiseName(next)}, opens ${when(next.start)}, in ${duration(next.start - now)}.`
+    : "No raise is open right now, and none is waiting to open. New test raises open automatically about once an hour, so check back soon.";
+}

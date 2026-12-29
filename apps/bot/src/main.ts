@@ -5,6 +5,7 @@
  *
  *   pnpm bot              # keep watching
  *   ONCE=1 pnpm bot       # stop when every route is finished
+ *   ROUNDS=3 pnpm bot     # send what is due, three rounds, then stop (the scheduled job)
  *
  * Safe to run twice at once: each call is simulated before it is sent, so
  * the bot that loses a race usually pays nothing. The program refuses a roll
@@ -136,9 +137,17 @@ async function main() {
         log("info", "every route is finished", { routes: routes.length });
         process.exit(0);
       }
+      if (config.rounds > 0 && stats.rounds >= config.rounds) {
+        log("info", "rounds done", { rounds: stats.rounds, routes: routes.length, sent: stats.sent });
+        process.exit(0);
+      }
     } catch (e) {
       stats.failedRounds++;
       log("error", "round failed; trying again", { reason: reason(e) });
+      if (config.rounds > 0 && stats.failedRounds >= config.rounds) {
+        log("error", "too many failed rounds; stopping", { failed: stats.failedRounds });
+        process.exit(1);
+      }
     }
     await sleep(config.pollMs);
   }

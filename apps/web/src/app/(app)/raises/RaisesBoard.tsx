@@ -4,7 +4,7 @@ import { Notice } from "@/components/Notice";
 import { explorer, fetchRaises, type RaiseView } from "@/lib/chain";
 import { duration, when } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
-import { phaseOf, raiseName, standing, type Phase } from "@/lib/raises";
+import { noneOpen, phaseOf, raiseName, standing, type Phase } from "@/lib/raises";
 
 const CLOSED_SHOWN = 6;
 
@@ -36,9 +36,7 @@ export function RaisesBoard() {
         {open.length > 0 ? (
           <RaiseList raises={open} phase="open" now={now} />
         ) : (
-          <p className="mt-4 max-w-[52ch] text-slate">
-            No raise is open right now. New test raises open every few hours, so come back soon.
-          </p>
+          <p className="mt-4 max-w-[52ch]">{noneOpen(raises, now)}</p>
         )}
       </section>
       {upcoming.length > 0 && (

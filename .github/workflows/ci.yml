@@ -49,6 +49,8 @@ jobs:
         run: pnpm test
       - name: The same tests against Meteora's live build (dumped from devnet; mainnet runs the same code)
         run: pnpm test:live
+      - name: Bot and keeper tests
+        run: pnpm --filter @overflow/bot test
       - run: pnpm typecheck
       - name: Web build
         run: pnpm --filter @overflow/web build

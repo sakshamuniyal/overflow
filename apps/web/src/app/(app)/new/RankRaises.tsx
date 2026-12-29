@@ -10,7 +10,7 @@ import { useWallet, WalletButton, WithSigner } from "@/components/wallet";
 import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage, testDollarsOf } from "@/lib/chain";
 import { amountText, duration, money, when } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
-import { phaseOf, raiseName, standing } from "@/lib/raises";
+import { noneOpen, phaseOf, raiseName, standing } from "@/lib/raises";
 
 const MOST = 3;
 /** A raise closing sooner than this is left out: a deposit might not land before it closes. */
@@ -74,9 +74,7 @@ export function RankRaises() {
             <Notice className="mt-6">Reading the raises from devnet…</Notice>
           )
         ) : open.length === 0 ? (
-          <Notice className="mt-6">
-            No raise is open right now. New test raises open every few hours, so come back soon.
-          </Notice>
+          <Notice className="mt-6">{raises && now !== undefined ? noneOpen(raises, now) : null}</Notice>
         ) : (
           <fieldset className="mt-4">
             <legend className="sr-only">Raises open now, closing soonest first</legend>

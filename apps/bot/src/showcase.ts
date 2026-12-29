@@ -3,6 +3,7 @@
  *
  *   pnpm --filter @overflow/bot showcase setup    # once: the test-dollar token, and SOL for the faucet
  *   pnpm --filter @overflow/bot showcase raises   # a batch of raises, all open now, ending one after another
+ *   pnpm --filter @overflow/bot showcase keep     # the scheduled job: keeps raises open, one closing within the hour
  *
  * The raises take turns. A hot one is already four times over its cap, so
  * most of what a backer puts in comes back as a refund. A quiet one is
@@ -11,14 +12,22 @@
  *
  *   COUNT=8 FIRST_MINUTES=20 EVERY_MINUTES=20   # 8 raises, ending 20, 40, ... 160 minutes from now
  *   FAUCET_SOL=0.5                              # setup tops the faucet up to this much devnet SOL
+ *   KEEP_OPEN=4 KEEP_EVERY_MINUTES=60           # keep: at least 4 open, closing about an hour apart
+ *   DRY_RUN=1                                   # keep: say what it would open, send nothing
+ *
+ * Either wallet in RAISE_CREATORS may make raises: the deploy wallet on the
+ * owner's machine, or the demo wallet in the scheduled job.
  */
 import {
   AccountRole,
   type Address,
+  type Base58EncodedBytes,
   createKeyPairSignerFromBytes,
   createSolanaRpc,
   generateKeyPairSigner,
+  getAddressDecoder,
   getAddressEncoder,
+  getBase64Encoder,
   getProgramDerivedAddress,
   type Instruction,
   type KeyPairSigner,
@@ -44,7 +53,7 @@ import {
   presale,
   PRESALE_AUTHORITY,
   PRESALE_PROGRAM_ADDRESS,
-  RAISE_CREATOR,
+  RAISE_CREATORS,
   TEST_DOLLAR_DECIMALS,
   TEST_DOLLARS,
 } from "@overflow/client";
@@ -54,6 +63,7 @@ import path from "node:path";
 import { assertNotMainnet, chainNow, send, withRetry, type Rpc } from "./chain";
 import { config } from "./config";
 import { log } from "./log";
+import { plan } from "./plan";
 
 const home = (file: string) => path.join(os.homedir(), ".config/solana", file);
 const settings = {
@@ -63,6 +73,9 @@ const settings = {
   count: Number(process.env.COUNT ?? 8),
   firstMinutes: Number(process.env.FIRST_MINUTES ?? 20),
   everyMinutes: Number(process.env.EVERY_MINUTES ?? 20),
+  keepOpen: Number(process.env.KEEP_OPEN ?? 4),
+  keepEveryMinutes: Number(process.env.KEEP_EVERY_MINUTES ?? 60),
+  dryRun: Boolean(process.env.DRY_RUN),
 };
 
 const usd = (dollars: number) => BigInt(dollars) * 10n ** BigInt(TEST_DOLLAR_DECIMALS);
@@ -244,31 +257,123 @@ async function raises(rpc: Rpc, creator: KeyPairSigner, faucet: KeyPairSigner) {
   ]);
 
   const now = await chainNow(rpc);
-  const made: { raise: Address; kind: string; ends: string }[] = [];
+  const made: { raise: Address; kind: string; ends: string; sol: string }[] = [];
   for (const [i, kind] of kinds.entries()) {
     const end = now + (settings.firstMinutes + i * settings.everyMinutes) * 60;
+    const before = await balance(rpc, creator.address);
     const raise = await createRaise(rpc, creator, baseMint.address, kind, end);
-    made.push({ raise, kind: kind.name, ends: new Date(end * 1000).toISOString() });
+    made.push({ raise, kind: kind.name, ends: new Date(end * 1000).toISOString(), sol: sol(before - (await balance(rpc, creator.address))) });
   }
   console.table(made);
 }
 
+interface Listed {
+  address: Address;
+  owner: Address;
+  baseMint: Address;
+  start: number;
+  end: number;
+  kind: Kind["name"];
+}
+
+/** Every raise the site lists: made by one of RAISE_CREATORS, in test dollars. */
+async function listed(rpc: Rpc): Promise<Listed[]> {
+  const decoder = presale.getPresaleDecoder();
+  const lists = await Promise.all(
+    RAISE_CREATORS.map((creator) =>
+      withRetry("getProgramAccounts", () =>
+        rpc
+          .getProgramAccounts(PRESALE_PROGRAM_ADDRESS, {
+            commitment: "confirmed",
+            encoding: "base64",
+            filters: [
+              { dataSize: BigInt(presale.getPresaleSize()) },
+              { memcmp: { offset: 8n, bytes: creator as string as Base58EncodedBytes, encoding: "base58" } },
+              { memcmp: { offset: 40n, bytes: TEST_DOLLARS as string as Base58EncodedBytes, encoding: "base58" } },
+            ],
+          })
+          .send()
+      )
+    )
+  );
+  return lists.flat().map(({ pubkey, account }) => {
+    const d = decoder.decode(getBase64Encoder().encode(account.data[0]));
+    return {
+      address: pubkey,
+      owner: d.owner,
+      baseMint: d.baseMint,
+      start: Number(d.presaleStartTime),
+      end: Number(d.presaleEndTime),
+      kind: d.presaleMaximumCap === HOT.cap ? "hot" : "quiet",
+    };
+  });
+}
+
+/** The scheduled job: opens what `plan` asks for, at most four raises a run, never below 0.05 SOL. */
+async function keep(rpc: Rpc, creator: KeyPairSigner, faucet: KeyPairSigner) {
+  const now = await chainNow(rpc);
+  const raises = await listed(rpc);
+  const wanted = plan(raises, now, settings.keepOpen, settings.keepEveryMinutes * 60).slice(0, 4);
+  const open = raises.filter((r) => r.start <= now && r.end > now);
+  log("info", "keep", {
+    open: open.length,
+    soonest: open.length ? new Date(Math.min(...open.map((r) => r.end)) * 1000).toISOString() : "none",
+    toOpen: wanted.map((w) => `${w.kind} ${new Date(w.end * 1000).toISOString()}`).join(", ") || "nothing",
+  });
+  if (wanted.length === 0 || settings.dryRun) return;
+
+  // The made-up token of this wallet's newest raise is reused while this wallet can still mint it.
+  const mine = raises.filter((r) => r.owner === creator.address).sort((a, b) => b.end - a.end);
+  let baseMint = mine.length && (await mintAuthority(rpc, mine[0].baseMint)) === creator.address ? mine[0].baseMint : undefined;
+  const creatorQuote = await findTokenAccount(TEST_DOLLARS, creator.address);
+  const needed = wanted.map((w) => (w.kind === "hot" ? HOT : QUIET)).flatMap((k) => k.crowd).reduce((a, b) => a + b, 0n);
+  const fresh = baseMint ? undefined : await generateKeyPairSigner();
+  await mustSend(rpc, creator, "test dollars for the other backers", [
+    ...(fresh ? await createMint(rpc, creator, fresh, creator.address) : []),
+    getCreateAssociatedTokenIdempotentInstruction({ payer: creator, ata: creatorQuote, owner: creator.address, mint: TEST_DOLLARS }),
+    getMintToInstruction({ mint: TEST_DOLLARS, token: creatorQuote, mintAuthority: faucet, amount: needed }),
+  ]);
+  baseMint ??= fresh!.address;
+
+  for (const w of wanted) {
+    const has = await balance(rpc, creator.address);
+    if (has < 50_000_000n) {
+      log("warn", "demo wallet is low on SOL; no more raises until it is topped up", { sol: sol(has), wallet: creator.address });
+      process.exitCode = 1;
+      return;
+    }
+    const raise = await createRaise(rpc, creator, baseMint, w.kind === "hot" ? HOT : QUIET, w.end);
+    log("info", "opened", { raise, kind: w.kind, ends: new Date(w.end * 1000).toISOString(), sol: sol(has - (await balance(rpc, creator.address))) });
+  }
+}
+
+/** A mint's authority, if it has one. */
+async function mintAuthority(rpc: Rpc, mint: Address): Promise<Address | undefined> {
+  const { value } = await withRetry("getAccountInfo", () => rpc.getAccountInfo(mint, { commitment: "confirmed", encoding: "base64" }).send());
+  if (!value) return undefined;
+  const data = getBase64Encoder().encode(value.data[0]);
+  if (data.length < 36 || data[0] !== 1) return undefined;
+  return getAddressDecoder().decode(data.slice(4, 36));
+}
+
 async function main() {
   const command = process.argv[2];
-  if (command !== "setup" && command !== "raises") {
-    console.error("Usage: showcase setup | showcase raises");
+  if (command !== "setup" && command !== "raises" && command !== "keep") {
+    console.error("Usage: showcase setup | showcase raises | showcase keep");
     process.exit(2);
   }
   const rpc = createSolanaRpc(config.rpcUrl);
   await assertNotMainnet(rpc);
   const creator = await loadSigner(config.wallet);
-  if (creator.address !== RAISE_CREATOR) throw new Error(`The site lists raises made by ${RAISE_CREATOR}; WALLET is ${creator.address}.`);
+  if (!(RAISE_CREATORS as readonly Address[]).includes(creator.address))
+    throw new Error(`The site lists raises made by ${RAISE_CREATORS.join(" or ")}; WALLET is ${creator.address}.`);
   const faucet = await loadSigner(settings.faucetWallet);
   if (faucet.address !== FAUCET) throw new Error(`${settings.faucetWallet} is not the faucet ${FAUCET}.`);
 
   const before = await balance(rpc, creator.address);
   if (command === "setup") await setup(rpc, creator);
-  else await raises(rpc, creator, faucet);
+  else if (command === "raises") await raises(rpc, creator, faucet);
+  else await keep(rpc, creator, faucet);
   const after = await balance(rpc, creator.address);
   log("info", "done", { spentSol: sol(before - after), leftSol: sol(after) });
 }

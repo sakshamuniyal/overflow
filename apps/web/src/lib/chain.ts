@@ -33,7 +33,7 @@ import {
   OVERFLOW_PROGRAM_ADDRESS,
   presale,
   PRESALE_PROGRAM_ADDRESS,
-  RAISE_CREATOR,
+  RAISE_CREATORS,
   ROUTE_DISCRIMINATOR,
   type Route,
   TEST_DOLLARS,
@@ -100,19 +100,24 @@ const toView = (address: Address, p: presale.Presale, number: number): RaiseView
   baseMint: p.baseMint,
 });
 
-/** Every test raise, oldest first: made by our raise creator, priced in test dollars. */
+/** Every test raise, oldest first: made by one of our raise creators, priced in test dollars. */
 export async function fetchRaises(): Promise<RaiseView[]> {
-  const accounts = await rpc
-    .getProgramAccounts(PRESALE_PROGRAM_ADDRESS, {
-      commitment: READ,
-      encoding: "base64",
-      filters: [
-        { dataSize: BigInt(presale.getPresaleSize()) },
-        { memcmp: { offset: 8n, bytes: base58(RAISE_CREATOR), encoding: "base58" } },
-        { memcmp: { offset: 40n, bytes: base58(TEST_DOLLARS), encoding: "base58" } },
-      ],
-    })
-    .send();
+  const lists = await Promise.all(
+    RAISE_CREATORS.map((creator) =>
+      rpc
+        .getProgramAccounts(PRESALE_PROGRAM_ADDRESS, {
+          commitment: READ,
+          encoding: "base64",
+          filters: [
+            { dataSize: BigInt(presale.getPresaleSize()) },
+            { memcmp: { offset: 8n, bytes: base58(creator), encoding: "base58" } },
+            { memcmp: { offset: 40n, bytes: base58(TEST_DOLLARS), encoding: "base58" } },
+          ],
+        })
+        .send()
+    )
+  );
+  const accounts = lists.flat();
   const decoder = presale.getPresaleDecoder();
   return accounts
     .map(({ pubkey, account }) => ({ address: pubkey, data: decoder.decode(getBase64Encoder().encode(account.data[0])) }))
