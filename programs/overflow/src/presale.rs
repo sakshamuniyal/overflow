@@ -4,23 +4,28 @@
 //! instructions we call by hand. Offsets and discriminators come from
 //! `presale-sdk/src/idl/presale.json` (program v0.1.1) and are checked against
 //! the SDK decoder in `tests/overflow.test.ts`.
+//!
+//! Every function here copies what it reads and drops its borrow before
+//! returning, so no account is borrowed when a CPI runs.
 
-use anchor_lang::prelude::*;
-use anchor_lang::solana_program::{
-    instruction::{AccountMeta, Instruction},
-    program::invoke_signed,
-    pubkey,
+use pinocchio::{
+    cpi::{invoke_signed, Signer},
+    error::ProgramError,
+    instruction::{InstructionAccount, InstructionView},
+    AccountView, Address, ProgramResult,
 };
+use solana_address::address;
 
-use crate::error::OverflowError;
+use crate::error::{require, OverflowError};
 
-pub const PRESALE_PROGRAM_ID: Pubkey = pubkey!("presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj");
-pub const PRESALE_AUTHORITY: Pubkey = pubkey!("4Xgt6XKZiowAGNdPWngVAwpYbSwAmbBnRBPtCFXhrypc");
-pub const MEMO_PROGRAM_ID: Pubkey = pubkey!("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+pub const PRESALE_PROGRAM_ID: Address = address!("presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj");
+pub const PRESALE_AUTHORITY: Address = address!("4Xgt6XKZiowAGNdPWngVAwpYbSwAmbBnRBPtCFXhrypc");
+pub const MEMO_PROGRAM_ID: Address = address!("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 
 const PRESALE_DISCRIMINATOR: [u8; 8] = [38, 215, 222, 14, 115, 220, 52, 168];
 const ESCROW_DISCRIMINATOR: [u8; 8] = [31, 213, 123, 187, 186, 22, 218, 155];
 const PRESALE_LEN: usize = 1272;
+const ESCROW_LEN: usize = 80;
 
 const IX_CREATE_ESCROW: [u8; 8] = [241, 26, 9, 26, 248, 201, 151, 0];
 const IX_DEPOSIT: [u8; 8] = [242, 35, 198, 137, 82, 225, 242, 182];
@@ -37,8 +42,8 @@ const SPL_TOKEN_FLAG: u8 = 0;
 
 /// The slice of a Presale account that Overflow cares about.
 pub struct PresaleView {
-    pub quote_mint: Pubkey,
-    pub base_mint: Pubkey,
+    pub quote_mint: Address,
+    pub base_mint: Address,
     pub mode: u8,
     pub whitelist_mode: u8,
     pub maximum_cap: u64,
@@ -54,24 +59,28 @@ pub struct PresaleView {
 }
 
 fn read_u64(data: &[u8], offset: usize) -> u64 {
-    u64::from_le_bytes(data[offset..offset + 8].try_into().unwrap())
+    let mut bytes = [0u8; 8];
+    bytes.copy_from_slice(&data[offset..offset + 8]);
+    u64::from_le_bytes(bytes)
 }
 
-fn read_pubkey(data: &[u8], offset: usize) -> Pubkey {
-    Pubkey::new_from_array(data[offset..offset + 32].try_into().unwrap())
+fn read_address(data: &[u8], offset: usize) -> Address {
+    let mut bytes = [0u8; 32];
+    bytes.copy_from_slice(&data[offset..offset + 32]);
+    Address::new_from_array(bytes)
 }
 
 impl PresaleView {
-    pub fn load(account: &AccountInfo) -> Result<Self> {
-        require_keys_eq!(*account.owner, PRESALE_PROGRAM_ID, OverflowError::NotAPresale);
-        let d = account.try_borrow_data()?;
-        require!(
+    pub fn load(account: &AccountView) -> Result<Self, ProgramError> {
+        require(account.owned_by(&PRESALE_PROGRAM_ID), OverflowError::NotAPresale)?;
+        let d = account.try_borrow()?;
+        require(
             d.len() >= PRESALE_LEN && d[..8] == PRESALE_DISCRIMINATOR,
-            OverflowError::NotAPresale
-        );
+            OverflowError::NotAPresale,
+        )?;
         Ok(Self {
-            quote_mint: read_pubkey(&d, 40),
-            base_mint: read_pubkey(&d, 72),
+            quote_mint: read_address(&d, 40),
+            base_mint: read_address(&d, 72),
             mode: d[201],
             whitelist_mode: d[202],
             maximum_cap: read_u64(&d, 208),
@@ -84,25 +93,21 @@ impl PresaleView {
             // Registry 0 starts at 472. Permissionless presales use registry 0.
             buyer_minimum: read_u64(&d, 512),
             buyer_maximum: read_u64(&d, 520),
-            deposit_fee_bps: u16::from_le_bytes(d[536..538].try_into().unwrap()),
+            deposit_fee_bps: u16::from_le_bytes([d[536], d[537]]),
         })
     }
 
     /// Only presales whose refund behaviour we understand may enter a route.
-    pub fn assert_supported(&self, quote_mint: &Pubkey) -> Result<()> {
-        require_keys_eq!(self.quote_mint, *quote_mint, OverflowError::QuoteMintMismatch);
-        require!(self.mode == MODE_PRORATA, OverflowError::NotProRata);
-        require!(
-            self.whitelist_mode == WHITELIST_PERMISSIONLESS,
-            OverflowError::NotPermissionless
-        );
-        require!(
+    pub fn assert_supported(&self, quote_mint: &Address) -> Result<(), ProgramError> {
+        require(&self.quote_mint == quote_mint, OverflowError::QuoteMintMismatch)?;
+        require(self.mode == MODE_PRORATA, OverflowError::NotProRata)?;
+        require(self.whitelist_mode == WHITELIST_PERMISSIONLESS, OverflowError::NotPermissionless)?;
+        require(
             self.quote_token_program_flag == SPL_TOKEN_FLAG
                 && self.base_token_program_flag == SPL_TOKEN_FLAG,
-            OverflowError::UnsupportedTokenProgram
-        );
-        require!(self.deposit_fee_bps == 0, OverflowError::DepositFeeUnsupported);
-        Ok(())
+            OverflowError::UnsupportedTokenProgram,
+        )?;
+        require(self.deposit_fee_bps == 0, OverflowError::DepositFeeUnsupported)
     }
 
     pub fn is_ongoing(&self, now: u64) -> bool {
@@ -123,180 +128,174 @@ impl PresaleView {
 }
 
 /// `Escrow.total_deposit`, after checking the account really belongs to `owner`.
-pub fn escrow_deposit(escrow: &AccountInfo, presale: &Pubkey, owner: &Pubkey) -> Result<u64> {
-    require_keys_eq!(*escrow.owner, PRESALE_PROGRAM_ID, OverflowError::NotAnEscrow);
-    let d = escrow.try_borrow_data()?;
-    require!(
-        d.len() >= 80 && d[..8] == ESCROW_DISCRIMINATOR,
-        OverflowError::NotAnEscrow
-    );
-    require_keys_eq!(read_pubkey(&d, 8), *presale, OverflowError::NotAnEscrow);
-    require_keys_eq!(read_pubkey(&d, 40), *owner, OverflowError::NotAnEscrow);
+pub fn escrow_deposit(
+    escrow: &AccountView,
+    presale: &Address,
+    owner: &Address,
+) -> Result<u64, ProgramError> {
+    require(escrow.owned_by(&PRESALE_PROGRAM_ID), OverflowError::NotAnEscrow)?;
+    let d = escrow.try_borrow()?;
+    require(d.len() >= ESCROW_LEN && d[..8] == ESCROW_DISCRIMINATOR, OverflowError::NotAnEscrow)?;
+    require(&read_address(&d, 8) == presale, OverflowError::NotAnEscrow)?;
+    require(&read_address(&d, 40) == owner, OverflowError::NotAnEscrow)?;
     Ok(read_u64(&d, 72))
 }
 
-pub fn create_escrow<'info>(
-    program: &AccountInfo<'info>,
-    presale: &AccountInfo<'info>,
-    escrow: &AccountInfo<'info>,
-    owner: &AccountInfo<'info>,
-    payer: &AccountInfo<'info>,
-    system_program: &AccountInfo<'info>,
-    event_authority: &AccountInfo<'info>,
-) -> Result<()> {
-    let ix = Instruction {
-        program_id: PRESALE_PROGRAM_ID,
-        accounts: vec![
-            AccountMeta::new(presale.key(), false),
-            AccountMeta::new(escrow.key(), false),
-            AccountMeta::new_readonly(owner.key(), false),
-            AccountMeta::new(payer.key(), true),
-            AccountMeta::new_readonly(system_program.key(), false),
-            AccountMeta::new_readonly(event_authority.key(), false),
-            AccountMeta::new_readonly(program.key(), false),
-        ],
-        data: IX_CREATE_ESCROW.to_vec(),
-    };
-    invoke_signed(
-        &ix,
-        &[
-            presale.clone(),
-            escrow.clone(),
-            owner.clone(),
-            payer.clone(),
-            system_program.clone(),
-            event_authority.clone(),
-            program.clone(),
-        ],
-        &[],
-    )?;
-    Ok(())
+/// Instruction data with an 8-byte discriminator, an optional u64 amount and
+/// the empty transfer-hook list.
+fn data(discriminator: [u8; 8], amount: Option<u64>) -> ([u8; 20], usize) {
+    let mut bytes = [0u8; 20];
+    bytes[..8].copy_from_slice(&discriminator);
+    let mut len = 8;
+    if let Some(amount) = amount {
+        bytes[8..16].copy_from_slice(&amount.to_le_bytes());
+        len = 16;
+    }
+    bytes[len..len + 4].copy_from_slice(&NO_REMAINING_ACCOUNTS);
+    (bytes, len + 4)
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn deposit<'info>(
-    program: &AccountInfo<'info>,
-    presale: &AccountInfo<'info>,
-    quote_vault: &AccountInfo<'info>,
-    quote_mint: &AccountInfo<'info>,
-    escrow: &AccountInfo<'info>,
-    payer_token: &AccountInfo<'info>,
-    payer: &AccountInfo<'info>,
-    token_program: &AccountInfo<'info>,
-    event_authority: &AccountInfo<'info>,
-    amount: u64,
-    seeds: &[&[&[u8]]],
-) -> Result<()> {
-    let mut data = Vec::with_capacity(20);
-    data.extend_from_slice(&IX_DEPOSIT);
-    data.extend_from_slice(&amount.to_le_bytes());
-    data.extend_from_slice(&NO_REMAINING_ACCOUNTS);
-    let ix = Instruction {
-        program_id: PRESALE_PROGRAM_ID,
-        accounts: vec![
-            AccountMeta::new(presale.key(), false),
-            AccountMeta::new(quote_vault.key(), false),
-            AccountMeta::new_readonly(quote_mint.key(), false),
-            AccountMeta::new(escrow.key(), false),
-            AccountMeta::new(payer_token.key(), false),
-            AccountMeta::new_readonly(payer.key(), true),
-            AccountMeta::new_readonly(token_program.key(), false),
-            AccountMeta::new_readonly(event_authority.key(), false),
-            AccountMeta::new_readonly(program.key(), false),
-        ],
-        data,
+/// Creates the route's escrow in a presale. `payer` signs the transaction.
+pub fn create_escrow(
+    program: &AccountView,
+    presale: &AccountView,
+    escrow: &AccountView,
+    owner: &AccountView,
+    payer: &AccountView,
+    system_program: &AccountView,
+    event_authority: &AccountView,
+) -> ProgramResult {
+    let accounts = [
+        InstructionAccount::writable(presale.address()),
+        InstructionAccount::writable(escrow.address()),
+        InstructionAccount::readonly(owner.address()),
+        InstructionAccount::writable_signer(payer.address()),
+        InstructionAccount::readonly(system_program.address()),
+        InstructionAccount::readonly(event_authority.address()),
+        InstructionAccount::readonly(program.address()),
+    ];
+    let ix = InstructionView {
+        program_id: &PRESALE_PROGRAM_ID,
+        data: &IX_CREATE_ESCROW,
+        accounts: &accounts,
     };
     invoke_signed(
         &ix,
+        &[presale, escrow, owner, payer, system_program, event_authority, program],
+        &[],
+    )
+}
+
+/// Deposits `amount` from `payer_token`, which `payer` (the route) owns.
+#[allow(clippy::too_many_arguments)]
+pub fn deposit(
+    program: &AccountView,
+    presale: &AccountView,
+    quote_vault: &AccountView,
+    quote_mint: &AccountView,
+    escrow: &AccountView,
+    payer_token: &AccountView,
+    payer: &AccountView,
+    token_program: &AccountView,
+    event_authority: &AccountView,
+    amount: u64,
+    signers: &[Signer],
+) -> ProgramResult {
+    let (bytes, len) = data(IX_DEPOSIT, Some(amount));
+    let accounts = [
+        InstructionAccount::writable(presale.address()),
+        InstructionAccount::writable(quote_vault.address()),
+        InstructionAccount::readonly(quote_mint.address()),
+        InstructionAccount::writable(escrow.address()),
+        InstructionAccount::writable(payer_token.address()),
+        InstructionAccount::readonly_signer(payer.address()),
+        InstructionAccount::readonly(token_program.address()),
+        InstructionAccount::readonly(event_authority.address()),
+        InstructionAccount::readonly(program.address()),
+    ];
+    let ix = InstructionView { program_id: &PRESALE_PROGRAM_ID, data: &bytes[..len], accounts: &accounts };
+    invoke_signed(
+        &ix,
         &[
-            presale.clone(),
-            quote_vault.clone(),
-            quote_mint.clone(),
-            escrow.clone(),
-            payer_token.clone(),
-            payer.clone(),
-            token_program.clone(),
-            event_authority.clone(),
-            program.clone(),
+            presale,
+            quote_vault,
+            quote_mint,
+            escrow,
+            payer_token,
+            payer,
+            token_program,
+            event_authority,
+            program,
         ],
-        seeds,
-    )?;
-    Ok(())
+        signers,
+    )
 }
 
 /// Shared account list of `withdraw`, `withdraw_remaining_quote` and `claim`.
-pub struct Payout<'info> {
-    pub program: AccountInfo<'info>,
-    pub presale: AccountInfo<'info>,
-    pub vault: AccountInfo<'info>,
-    pub mint: AccountInfo<'info>,
-    pub presale_authority: AccountInfo<'info>,
-    pub escrow: AccountInfo<'info>,
-    pub destination: AccountInfo<'info>,
-    pub owner: AccountInfo<'info>,
-    pub token_program: AccountInfo<'info>,
-    pub memo_program: AccountInfo<'info>,
-    pub event_authority: AccountInfo<'info>,
+pub struct Payout<'a> {
+    pub program: &'a AccountView,
+    pub presale: &'a AccountView,
+    pub vault: &'a AccountView,
+    pub mint: &'a AccountView,
+    pub presale_authority: &'a AccountView,
+    pub escrow: &'a AccountView,
+    pub destination: &'a AccountView,
+    pub owner: &'a AccountView,
+    pub token_program: &'a AccountView,
+    pub memo_program: &'a AccountView,
+    pub event_authority: &'a AccountView,
 }
 
 impl Payout<'_> {
-    fn invoke(&self, data: Vec<u8>, seeds: &[&[&[u8]]]) -> Result<()> {
-        let ix = Instruction {
-            program_id: PRESALE_PROGRAM_ID,
-            accounts: vec![
-                AccountMeta::new(self.presale.key(), false),
-                AccountMeta::new(self.vault.key(), false),
-                AccountMeta::new_readonly(self.mint.key(), false),
-                AccountMeta::new_readonly(self.presale_authority.key(), false),
-                AccountMeta::new(self.escrow.key(), false),
-                AccountMeta::new(self.destination.key(), false),
-                AccountMeta::new_readonly(self.owner.key(), true),
-                AccountMeta::new_readonly(self.token_program.key(), false),
-                AccountMeta::new_readonly(self.memo_program.key(), false),
-                AccountMeta::new_readonly(self.event_authority.key(), false),
-                AccountMeta::new_readonly(self.program.key(), false),
-            ],
-            data,
-        };
+    fn invoke(&self, data: &[u8], signers: &[Signer]) -> ProgramResult {
+        let accounts = [
+            InstructionAccount::writable(self.presale.address()),
+            InstructionAccount::writable(self.vault.address()),
+            InstructionAccount::readonly(self.mint.address()),
+            InstructionAccount::readonly(self.presale_authority.address()),
+            InstructionAccount::writable(self.escrow.address()),
+            InstructionAccount::writable(self.destination.address()),
+            InstructionAccount::readonly_signer(self.owner.address()),
+            InstructionAccount::readonly(self.token_program.address()),
+            InstructionAccount::readonly(self.memo_program.address()),
+            InstructionAccount::readonly(self.event_authority.address()),
+            InstructionAccount::readonly(self.program.address()),
+        ];
+        let ix = InstructionView { program_id: &PRESALE_PROGRAM_ID, data, accounts: &accounts };
         invoke_signed(
             &ix,
             &[
-                self.presale.clone(),
-                self.vault.clone(),
-                self.mint.clone(),
-                self.presale_authority.clone(),
-                self.escrow.clone(),
-                self.destination.clone(),
-                self.owner.clone(),
-                self.token_program.clone(),
-                self.memo_program.clone(),
-                self.event_authority.clone(),
-                self.program.clone(),
+                self.presale,
+                self.vault,
+                self.mint,
+                self.presale_authority,
+                self.escrow,
+                self.destination,
+                self.owner,
+                self.token_program,
+                self.memo_program,
+                self.event_authority,
+                self.program,
             ],
-            seeds,
-        )?;
-        Ok(())
+            signers,
+        )
     }
 
     /// Pull a live pro rata deposit back out before the presale ends.
-    pub fn withdraw(&self, amount: u64, seeds: &[&[&[u8]]]) -> Result<()> {
-        let mut data = IX_WITHDRAW.to_vec();
-        data.extend_from_slice(&amount.to_le_bytes());
-        data.extend_from_slice(&NO_REMAINING_ACCOUNTS);
-        self.invoke(data, seeds)
+    pub fn withdraw(&self, amount: u64, signers: &[Signer]) -> ProgramResult {
+        let (bytes, len) = data(IX_WITHDRAW, Some(amount));
+        self.invoke(&bytes[..len], signers)
     }
 
     /// Collect the oversubscription refund, or everything if the presale failed.
-    pub fn withdraw_remaining(&self, seeds: &[&[&[u8]]]) -> Result<()> {
-        let mut data = IX_WITHDRAW_REMAINING.to_vec();
-        data.extend_from_slice(&NO_REMAINING_ACCOUNTS);
-        self.invoke(data, seeds)
+    pub fn withdraw_remaining(&self, signers: &[Signer]) -> ProgramResult {
+        let (bytes, len) = data(IX_WITHDRAW_REMAINING, None);
+        self.invoke(&bytes[..len], signers)
     }
 
     /// Collect the tokens that were bought.
-    pub fn claim(&self, seeds: &[&[&[u8]]]) -> Result<()> {
-        let mut data = IX_CLAIM.to_vec();
-        data.extend_from_slice(&NO_REMAINING_ACCOUNTS);
-        self.invoke(data, seeds)
+    pub fn claim(&self, signers: &[Signer]) -> ProgramResult {
+        let (bytes, len) = data(IX_CLAIM, None);
+        self.invoke(&bytes[..len], signers)
     }
 }

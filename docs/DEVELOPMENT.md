@@ -19,7 +19,7 @@ Built for **Shipmas on Meteora Eco** (https://meteco.xyz/shipmas/), by a solo bu
 
 ## Current state
 Done and tested on a local chain against Meteora's real presale program:
-- `programs/overflow`: the automatic refund program (Anchor 0.31)
+- `programs/overflow`: the automatic refund program, written with Pinocchio 0.12. The Anchor 0.31 version is tag `v0-anchor`; its binary is kept at `tests/reference/overflow-anchor.so` to compare against
 - `client/index.ts`: instruction builders plus `nextAction()`, the decision logic
 - `scripts/demo-setup.ts`: stages a hot raise, a quiet raise and one route
 - `scripts/crank.ts`: the bot that rolls refunds
@@ -40,7 +40,7 @@ Not done:
 npm install
 npm test              # 26 tests, about 2 seconds, no Solana tools needed
 npm run typecheck
-npm run build:program # needs Rust, Solana CLI 3.1.10 and Anchor 0.31.1; builds SBPF v3 with platform tools v1.54
+npm run build:program # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
 npm --prefix web install && npm run web:dev   # website at http://localhost:5173
 
 # Full rehearsal on your own machine (two terminals)
@@ -69,12 +69,13 @@ $S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --u
 - **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. Part 2 must match `web/index.html`.
 
 ## Gotchas already hit
-- **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not run `anchor keys sync` again: it would make a new address.
-- **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A plain `anchor build` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `npm run build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: Anchor 0.31.1 builds with it.
+- **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not delete it: if it is missing, `cargo build-sbf` writes a new random one, which is a different address.
+- **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A build without `--arch v3` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `npm run build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: it builds the program.
 - **Tests need LiteSVM 1.x** because 0.x cannot load a v3 program. 1.x takes `@solana/kit` addresses and transactions; `tests/harness.ts` converts the web3.js ones at the boundary.
 - **Public devnet RPC drops uploads** ("Max retries exceeded"). Write to a buffer with your own buffer keypair, as above, so a retry resumes. If an upload is abandoned, `solana program close <buffer>` returns its SOL. Deploying this program costs about 0.63 SOL.
-- **Dependencies are pinned** in `Cargo.lock` (notably `blake3` 1.8.2) because Solana's compiler rejects crates that need newer Rust. Do not run a bare `cargo update`.
-- **`resolution = false`** in `Anchor.toml` is deliberate. Building the interface file fails with it on, so the client passes every address itself.
+- **Dependencies are pinned** in `Cargo.lock`. Solana's compiler (platform tools v1.54) is Rust 1.89, and it rejects crates that need newer Rust. Do not run a bare `cargo update`.
+- **The interface files are kept by hand.** `target/idl/overflow.json` and `target/types/overflow.ts` describe the program; the client builds instructions from them with Anchor's TypeScript library, and passes every address itself. The program itself no longer uses Anchor, so nothing regenerates them: change them with the program.
+- **Errors are numbers only.** The program keeps the Anchor version's error numbers (6000 and up, plus Anchor's account-check codes) but does not log names. `errorName()` in `tests/harness.ts` maps them.
 - **Per-buyer limit:** Meteora rejects a presale whose per-buyer maximum is above its cap. Oversubscribing 10x takes at least 10 buyers.
 - **Chain time is not your clock.** Use `chainNow()`.
 - **`cssMinify: false`** in `web/vite.config.ts` is deliberate. The CSS minifier reorders a font rule in `web/index.html` and the numbers turn into old-style figures.

@@ -572,6 +572,11 @@ export type Overflow = {
       "code": 6019,
       "name": "outsideBuyerLimits",
       "msg": "Balance is outside this raise's per-buyer limits"
+    },
+    {
+      "code": 6020,
+      "name": "duplicateAccount",
+      "msg": "The same account was passed twice, and one of the two is written to"
     }
   ],
   "types": [

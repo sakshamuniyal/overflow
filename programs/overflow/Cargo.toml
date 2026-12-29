@@ -1,9 +1,10 @@
 [package]
 name = "overflow"
-version = "0.1.0"
+version = "0.2.0"
 description = "Ranked-choice presale routing: refunds from oversubscribed raises roll into the next raise"
 edition = "2021"
-rust-version = "1.84"
+# Platform tools v1.54 ship Rust 1.89, the oldest the Pinocchio 0.12 crates accept.
+rust-version = "1.89"
 
 [lib]
 crate-type = ["cdylib", "lib"]
@@ -11,15 +12,16 @@ name = "overflow"
 
 [features]
 default = []
-cpi = ["no-entrypoint"]
+# Build without the entrypoint, to use this crate's types from another program.
 no-entrypoint = []
-no-idl = []
-no-log-ix-name = []
-idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 
 [dependencies]
-anchor-lang = { version = "0.31.1", features = ["init-if-needed"] }
-anchor-spl = "0.31.1"
+pinocchio = { version = "0.12.0", default-features = false, features = ["copy", "cpi"] }
+pinocchio-associated-token-account = "0.6.0"
+pinocchio-system = "0.7.1"
+pinocchio-token = "0.9.0"
+solana-address = { version = "2.10", features = ["decode"] }
 
 [lints.rust]
+# `target_os = "solana"` is only known to the Solana toolchain.
 unexpected_cfgs = { level = "allow" }

@@ -1,45 +1,106 @@
-use anchor_lang::prelude::*;
+//! Error numbers. Clients see the same numbers the Anchor version returned.
 
-#[error_code]
+use pinocchio::error::ProgramError;
+
+/// Overflow's own errors, numbered from 6000 in this order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
 pub enum OverflowError {
-    #[msg("Account is not a Meteora presale")]
-    NotAPresale,
-    #[msg("Account is not this route's presale escrow")]
+    /// Account is not a Meteora presale.
+    NotAPresale = 6000,
+    /// Account is not this route's presale escrow.
     NotAnEscrow,
-    #[msg("Every raise in a route must use the same quote token")]
+    /// Every raise in a route must use the same quote token.
     QuoteMintMismatch,
-    #[msg("Only pro rata presales can be routed")]
+    /// Only pro rata presales can be routed.
     NotProRata,
-    #[msg("Only permissionless presales can be routed")]
+    /// Only permissionless presales can be routed.
     NotPermissionless,
-    #[msg("Only SPL Token mints are supported")]
+    /// Only SPL Token mints are supported.
     UnsupportedTokenProgram,
-    #[msg("Presales with a deposit fee are not supported yet")]
+    /// Presales with a deposit fee are not supported yet.
     DepositFeeUnsupported,
-    #[msg("A route needs between 1 and 3 raises")]
+    /// A route needs between 1 and 3 raises.
     BadLegCount,
-    #[msg("Each raise must end after the one ranked before it")]
+    /// Each raise must end after the one ranked before it.
     LegsNotStaggered,
-    #[msg("That raise has already ended")]
+    /// That raise has already ended.
     PresaleEnded,
-    #[msg("That raise is not open for deposits")]
+    /// That raise is not open for deposits.
     PresaleNotOpen,
-    #[msg("That raise has not ended yet")]
+    /// That raise has not ended yet.
     PresaleStillOpen,
-    #[msg("Amount must be greater than zero")]
+    /// Amount must be greater than zero.
     ZeroAmount,
-    #[msg("Presale account does not match the route's current raise")]
+    /// Presale account does not match the route's current raise.
     WrongPresale,
-    #[msg("The current raise is not in the right state for this action")]
+    /// The current raise is not in the right state for this action.
     WrongLegStatus,
-    #[msg("This route has been stopped by its owner")]
+    /// This route has been stopped by its owner.
     RouteStopped,
-    #[msg("This route still has raises to go through")]
+    /// This route still has raises to go through.
     RouteNotFinished,
-    #[msg("This raise can still be entered, so it cannot be skipped")]
+    /// This raise can still be entered, so it cannot be skipped.
     LegStillEnterable,
-    #[msg("The raise has ended: roll the refund first, then stop")]
+    /// The raise has ended: roll the refund first, then stop.
     RollFirst,
-    #[msg("Balance is outside this raise's per-buyer limits")]
+    /// Balance is outside this raise's per-buyer limits.
     OutsideBuyerLimits,
+    /// The same account was passed twice, and one of the two is written to.
+    /// New in this version: the Anchor version did not check for this.
+    DuplicateAccount,
+}
+
+impl From<OverflowError> for ProgramError {
+    fn from(e: OverflowError) -> Self {
+        ProgramError::Custom(e as u32)
+    }
+}
+
+/// Failed account and instruction checks. Anchor ran these for the old
+/// version; they keep Anchor 0.31's numbers so clients read the same codes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum CheckError {
+    InstructionFallbackNotFound = 101,
+    InstructionDidNotDeserialize = 102,
+    EventInstructionStub = 1500,
+    ConstraintMut = 2000,
+    ConstraintHasOne = 2001,
+    ConstraintRaw = 2003,
+    ConstraintRentExempt = 2005,
+    ConstraintSeeds = 2006,
+    ConstraintAssociated = 2009,
+    ConstraintAddress = 2012,
+    ConstraintTokenMint = 2014,
+    ConstraintTokenOwner = 2015,
+    ConstraintAssociatedTokenTokenProgram = 2023,
+    AccountDiscriminatorNotFound = 3001,
+    AccountDiscriminatorMismatch = 3002,
+    AccountDidNotDeserialize = 3003,
+    AccountNotEnoughKeys = 3005,
+    AccountOwnedByWrongProgram = 3007,
+    InvalidProgramId = 3008,
+    InvalidProgramExecutable = 3009,
+    AccountNotSigner = 3010,
+    AccountNotInitialized = 3012,
+    AccountNotAssociatedTokenAccount = 3014,
+    DeclaredProgramIdMismatch = 4100,
+    TryingToInitPayerAsProgramAccount = 4101,
+}
+
+impl From<CheckError> for ProgramError {
+    fn from(e: CheckError) -> Self {
+        ProgramError::Custom(e as u32)
+    }
+}
+
+/// `Err(error)` unless `condition` holds.
+#[inline(always)]
+pub fn require(condition: bool, error: impl Into<ProgramError>) -> Result<(), ProgramError> {
+    if condition {
+        Ok(())
+    } else {
+        Err(error.into())
+    }
 }

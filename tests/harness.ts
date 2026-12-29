@@ -25,6 +25,7 @@ import { FailedTransactionMetadata, LiteSVM, TransactionMetadata } from "litesvm
 import path from "node:path";
 import { deriveEscrow, OVERFLOW_PROGRAM_ID, OverflowClient, PRESALE_PROGRAM_ID } from "../client";
 import presaleIdl from "../fixtures/presale.idl.json";
+import overflowIdl from "../target/idl/overflow.json";
 
 export const USDC = 1_000_000;
 export const usd = (n: number) => new BN(Math.round(n * USDC));
@@ -48,6 +49,60 @@ function settleFpu() {
   fpuSink = (fpuSink % 2.25) + 5.5 || 5.5;
 }
 
+/**
+ * Overflow's error names by number. Anchor programs log the name; the
+ * Pinocchio build returns only the number. 6000 and up come from the IDL; the
+ * rest are the account checks, which keep Anchor 0.31's numbers.
+ */
+export const ERROR_NAMES: Record<number, string> = {
+  101: "InstructionFallbackNotFound",
+  102: "InstructionDidNotDeserialize",
+  1500: "EventInstructionStub",
+  2000: "ConstraintMut",
+  2001: "ConstraintHasOne",
+  2003: "ConstraintRaw",
+  2005: "ConstraintRentExempt",
+  2006: "ConstraintSeeds",
+  2009: "ConstraintAssociated",
+  2012: "ConstraintAddress",
+  2014: "ConstraintTokenMint",
+  2015: "ConstraintTokenOwner",
+  2023: "ConstraintAssociatedTokenTokenProgram",
+  3001: "AccountDiscriminatorNotFound",
+  3002: "AccountDiscriminatorMismatch",
+  3003: "AccountDidNotDeserialize",
+  3005: "AccountNotEnoughKeys",
+  3007: "AccountOwnedByWrongProgram",
+  3008: "InvalidProgramId",
+  3009: "InvalidProgramExecutable",
+  3010: "AccountNotSigner",
+  3012: "AccountNotInitialized",
+  3014: "AccountNotAssociatedTokenAccount",
+  4100: "DeclaredProgramIdMismatch",
+  4101: "TryingToInitPayerAsProgramAccount",
+  ...Object.fromEntries(overflowIdl.errors.map((e) => [e.code, e.name])),
+};
+
+/** The Anchor build that is deployed now, kept to compare against. */
+export const ANCHOR_BINARY = path.join(root, "tests/reference/overflow-anchor.so");
+
+/**
+ * The name of the error a failed transaction's logs end in. An Anchor
+ * program, Meteora's included, logs "Error Code: Name". Otherwise the first
+ * program to fail gave a number: Overflow's is named from ERROR_NAMES, and
+ * anything else returns the logs whole.
+ */
+export function errorName(logLines: string[]): string {
+  const logs = logLines.join("\n");
+  const named = logs.match(/Error Code: (\w+)/)?.[1];
+  if (named) return named;
+  const failed = logs.match(/^Program (\w+) failed: custom program error: 0x([0-9a-f]+)$/m);
+  if (failed && failed[1] === OVERFLOW_PROGRAM_ID.toBase58()) {
+    return ERROR_NAMES[parseInt(failed[2], 16)] ?? logs;
+  }
+  return logs;
+}
+
 export class World {
   svm = new LiteSVM();
   admin = Keypair.generate();
@@ -57,9 +112,10 @@ export class World {
   /** Unix time the test clock starts at. */
   t0 = 1_800_000_000;
 
-  constructor() {
+  /** `program` is the Overflow binary to load; the current build by default. */
+  constructor(program = path.join(root, "target/deploy/overflow.so")) {
     this.svm.addProgramFromFile(addr(PRESALE_PROGRAM_ID), path.join(root, "fixtures/presale.so"));
-    this.svm.addProgramFromFile(addr(OVERFLOW_PROGRAM_ID), path.join(root, "target/deploy/overflow.so"));
+    this.svm.addProgramFromFile(addr(OVERFLOW_PROGRAM_ID), program);
     const connection = {
       getMultipleAccountsInfo: async (keys: PublicKey[]) => keys.map((k) => this.info(k)),
       getAccountInfo: async (k: PublicKey) => this.info(k),
@@ -114,8 +170,7 @@ export class World {
   failure(ixs: TransactionInstruction[], signers?: Signer[]): string {
     const result = this.trySend(ixs, signers);
     if (!(result instanceof FailedTransactionMetadata)) return "succeeded";
-    const logs = result.meta().logs().join("\n");
-    return logs.match(/Error Code: (\w+)/)?.[1] ?? logs;
+    return errorName(result.meta().logs());
   }
 
   mint(): PublicKey {
