@@ -1,0 +1,26 @@
+# The old site in web/ stays outside the workspace: Vercel builds it on its
+# own with npm until the new app in apps/web replaces it.
+packages:
+  - apps/*
+  - packages/*
+  - tests
+
+# Install scripts: only esbuild (tsx needs its binary). The other three are
+# optional native speed-ups with JavaScript fallbacks.
+allowBuilds:
+  esbuild: true
+  bigint-buffer: false
+  bufferutil: false
+  utf-8-validate: false
+
+# LiteSVM 1.6.6 is the version the tests moved to on 29 Dec 2026 (0.x cannot
+# load SBPF v3 programs). It and its platform binaries came out on 28 Dec, inside
+# pnpm's wait for new releases, so these exact versions are let through.
+minimumReleaseAgeExclude:
+  - litesvm@1.6.6
+  - litesvm-darwin-arm64@1.6.6
+  - litesvm-darwin-x64@1.6.6
+  - litesvm-linux-arm64-gnu@1.6.6
+  - litesvm-linux-arm64-musl@1.6.6
+  - litesvm-linux-x64-gnu@1.6.6
+  - litesvm-linux-x64-musl@1.6.6
