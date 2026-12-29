@@ -128,7 +128,7 @@ function RouteCard({ view, now, signer, onChange }: { view: RouteView; now: numb
         {signer && action.kind !== "wait" && action.kind !== "done" && (
           <div>
             <p className="max-w-[58ch] text-slate">
-              This step needs no signature from you: anyone can trigger it, and the Overflow bot does while it runs.
+              Anyone can do this step, not only you, and the Overflow bot does it while it runs. Doing it here costs a small network fee in test SOL.
             </p>
             <Action
               signer={signer}
