@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * The whole palette. Tailwind's own colours are switched off, so nothing else
+ * can slip in. Amber means the backer's own money and nothing else; deep amber
+ * is the same money written as text.
+ */
+@theme {
+  --color-*: initial;
+  --color-porcelain: #f1f2f0;
+  --color-ink: #1a211e;
+  --color-slate: #59625d;
+  --color-pewter: #c3cac5;
+  --color-amber: #d8860b;
+  --color-amber-deep: #8a5300;
+
+  --font-*: initial;
+  --font-sans: var(--font-ysabeau), Optima, "Gill Sans", sans-serif;
+
+  /* The classic typographic scale, set for screens. */
+  --text-*: initial;
+  --text-caption: 1rem;
+  --text-caption--line-height: 1.45;
+  --text-body: 1.1875rem;
+  --text-body--line-height: 1.5;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.42;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.25;
+  --text-section: clamp(2.125rem, 3.6vw, 2.8125rem);
+  --text-section--line-height: 1.1;
+  --text-display: clamp(3rem, 6.4vw, 5.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.015em;
+  --text-display--font-weight: 300;
+}
+
+@layer base {
+  html {
+    color-scheme: only light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-porcelain);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 450;
+    font-feature-settings: "lnum", "kern";
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--color-pewter);
+  }
+}
+
+/* Amounts line up, and roll without the line shifting. */
+.tabular {
+  font-feature-settings: "lnum", "tnum";
+}
+
+/*
+ * The pour. The server draws the settled state. When motion is on, the liquid
+ * and the live figures stay hidden until the animation takes over, so the
+ * settled state never flashes before the pour begins.
+ */
+html[data-motion="on"] [data-pour]:not([data-live]) .liquid,
+html[data-motion="on"] [data-pour]:not([data-live]) .live {
+  visibility: hidden;
+}
+.pour .wall {
+  transition: stroke 200ms ease;
+}
+.pour[data-active] .figure:not([data-lit]) {
+  opacity: 0.35;
+}
+.pour[data-active="0"] [data-bowl="1"] .wall,
+.pour[data-active="1"] [data-bowl="0"] .wall,
+.pour[data-active="2"] .wall {
+  stroke: var(--color-pewter);
+}
