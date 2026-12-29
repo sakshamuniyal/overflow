@@ -55,6 +55,9 @@ cargo clippy -p overflow --all-targets -- -D warnings   # program lint, as CI ru
 # Test money and test raises on devnet (deploy wallet = RAISE_CREATOR in packages/client/src/devnet.ts)
 pnpm --filter @overflow/bot showcase setup    # once: the test-dollar mint and the faucet's SOL
 COUNT=8 FIRST_MINUTES=20 EVERY_MINUTES=20 pnpm --filter @overflow/bot showcase raises   # hot and quiet raises in turn
+COUNT=2 FIRST_MINUTES=15 EVERY_MINUTES=25 pnpm --filter @overflow/bot showcase raises   # "test now": hot closing in 15 min, quiet in 40
+DRY_RUN=1 WALLET=~/.config/solana/overflow-demo.json pnpm --filter @overflow/bot showcase keep   # what the scheduled job would open now
+pnpm --filter @overflow/bot test   # the keeper's plan
 
 # Browser tests against a running site (a throwaway devnet key; the test wallet signs without asking)
 E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/states.mjs
@@ -77,6 +80,8 @@ $S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --u
 `RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run. Meteora's minimum is 60 seconds; 60 has been refused once (the script reads the time before it makes the mints), so use 75 or more.
 
 The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turns it off; a second bot on the same machine needs another port), `ONCE=1` (stop when every route is finished) and `LOG_FORMAT=json`. `GET /health` answers 200 while rounds keep finishing and 503 once one is late. The bot refuses to start on mainnet.
+
+**The demo without a laptop.** `.github/workflows/demo.yml` runs every 10 minutes from `main` (GitHub runs schedules only from the default branch) and checks out `rebuild`. It runs the bot for three rounds (`ROUNDS=3`), so any roll, entry, claim or sweep that is due goes out, then `showcase keep`: at least `KEEP_OPEN` (4) raises open, one closing 10 to 70 minutes from now, hot and quiet taking turns in closing order; after `KEEP_UNTIL` (15 Jan 2027, end of day IST) it opens no more, but due steps still go out. It uses the demo wallet `2sJyAsXEdKAw4K1h83yUjUi9Qyr4Mvw2j11E2tcSa9ja` (key at `~/.config/solana/overflow-demo.json`, and the `DEMO_WALLET_KEY` Actions secret) and the faucet (`FAUCET_KEY` secret). It never sees the deploy wallet, which can upgrade the program: never put that key on GitHub, Vercel or any server. Pull requests and forks cannot start it. Costs on devnet: about 0.0085 SOL a hot raise and 0.006 a quiet one (rent for the raise, its two vaults and the made-up backers' escrows), so about 0.17 SOL a day at one raise an hour. Below 0.05 SOL it stops opening raises and the run fails, which GitHub reports.
 
 ## Rules
 - **Devnet and test tokens only.** The program is unaudited and holds other people's money. Do not add a mainnet config.

@@ -14,6 +14,7 @@
  *   FAUCET_SOL=0.5                              # setup tops the faucet up to this much devnet SOL
  *   KEEP_OPEN=4 KEEP_EVERY_MINUTES=60           # keep: at least 4 open, closing about an hour apart
  *   DRY_RUN=1                                   # keep: say what it would open, send nothing
+ *   KEEP_UNTIL=2027-01-15T23:59:59+05:30        # keep: open nothing after this
  *
  * Either wallet in RAISE_CREATORS may make raises: the deploy wallet on the
  * owner's machine, or the demo wallet in the scheduled job.
@@ -76,6 +77,8 @@ const settings = {
   keepOpen: Number(process.env.KEEP_OPEN ?? 4),
   keepEveryMinutes: Number(process.env.KEEP_EVERY_MINUTES ?? 60),
   dryRun: Boolean(process.env.DRY_RUN),
+  /** After this time, keep opens no more raises; the bot still sends what is due. */
+  keepUntil: process.env.KEEP_UNTIL ? Date.parse(process.env.KEEP_UNTIL) / 1000 : Infinity,
 };
 
 const usd = (dollars: number) => BigInt(dollars) * 10n ** BigInt(TEST_DOLLAR_DECIMALS);
@@ -312,6 +315,10 @@ async function listed(rpc: Rpc): Promise<Listed[]> {
 /** The scheduled job: opens what `plan` asks for, at most four raises a run, never below 0.05 SOL. */
 async function keep(rpc: Rpc, creator: KeyPairSigner, faucet: KeyPairSigner) {
   const now = await chainNow(rpc);
+  if (now > settings.keepUntil) {
+    log("info", "past KEEP_UNTIL: opening no more raises", { until: new Date(settings.keepUntil * 1000).toISOString() });
+    return;
+  }
   const raises = await listed(rpc);
   const wanted = plan(raises, now, settings.keepOpen, settings.keepEveryMinutes * 60).slice(0, 4);
   const open = raises.filter((r) => r.start <= now && r.end > now);

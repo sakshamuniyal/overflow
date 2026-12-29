@@ -14,7 +14,7 @@ Built on [Meteora's Presale Vault](https://docs.meteora.ag/helper-products/presa
 ## On devnet
 - **Program:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, running the fixed build since Tue 29 Dec 2026. The bytes on chain match `target/deploy/overflow.so`, the file the tests load. CI checks its hash.
 - **A refund rolling into the next raise:** [the roll on Solana Explorer](https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet), from a test run with test money.
-- **Test raises and test dollars:** made by `pnpm --filter @overflow/bot showcase`. The raises are not real and their tokens are worth nothing.
+- **Test raises and test dollars:** made by `pnpm --filter @overflow/bot showcase`. The raises are not real and their tokens are worth nothing. Until 15 January 2027 a scheduled job ([demo.yml](.github/workflows/demo.yml)) keeps raises open, one closing within the hour, and sends any roll that is due.
 
 ## How it works
 1. You pick up to three raises. They roll in the order they close.
