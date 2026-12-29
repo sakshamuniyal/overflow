@@ -23,6 +23,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      # No `cargo fmt --check` until after the hackathon: formatting would
+      # change the deployed bytes (see docs/PROGRAM.md, After the hackathon).
       - name: Clippy, warnings are errors
         run: cargo clippy -p overflow --all-targets --locked -- -D warnings
       # The tests load target/deploy/overflow.so. This checks it is still the

@@ -65,4 +65,4 @@ Two full demo routes ran on devnet on 29 Dec, one on each build, with the same r
 - **Upgrade key.** See "Can you take the money?" in `IDEA.md`.
 
 ## After the hackathon
-Close accounts and refund rent, repay the bot, founder opt-in, founder-paid fee, presales with fees, Token-2022, locked upgrade key, audit.
+Close accounts and refund rent, repay the bot, founder opt-in, founder-paid fee, presales with fees, Token-2022, locked upgrade key, audit. Format the program with rustfmt and add a format check to CI: a reformat moves line numbers, which changes the deployed bytes, so it waits for the next upgrade (the program on devnet stays unchanged until the hackathon ends).
