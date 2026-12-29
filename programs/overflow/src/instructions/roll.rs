@@ -12,7 +12,7 @@ use crate::{
     checks::{self, AccountList, TokenAccount, TOKEN_PROGRAM_ID},
     error::{require, CheckError, OverflowError},
     events,
-    presale::{Payout, PresaleView, MEMO_PROGRAM_ID, PRESALE_AUTHORITY, PRESALE_PROGRAM_ID},
+    presale::{self, Payout, PresaleView, MEMO_PROGRAM_ID, PRESALE_AUTHORITY, PRESALE_PROGRAM_ID},
     state::{LegStatus, Route, RouteSeeds},
     unix_now,
 };
@@ -140,6 +140,7 @@ pub fn process(accounts: &[AccountView]) -> ProgramResult {
     let leg = refund.state.current_leg()?;
     require(leg.status == LegStatus::Active, OverflowError::WrongLegStatus)?;
     require(&leg.presale == refund.presale.address(), OverflowError::WrongPresale)?;
+    presale::require_escrow_of(refund.escrow, &leg.presale, refund.route.address())?;
 
     let view = PresaleView::load(refund.presale)?;
     require(view.has_ended(unix_now()?), OverflowError::PresaleStillOpen)?;

@@ -127,6 +127,21 @@ impl PresaleView {
     }
 }
 
+/// Checks that `escrow` is `owner`'s escrow in `presale`: the address Meteora's
+/// `create_permissionless_escrow` gives it (seeds "escrow", presale, owner and
+/// registry 0).
+///
+/// Meteora's `deposit` credits whatever escrow it is handed, and creating an
+/// escrow is permissionless, so without this check a cranker could pass an
+/// escrow of their own to `enter_leg` and buy with the route's money.
+pub fn require_escrow_of(escrow: &AccountView, presale: &Address, owner: &Address) -> ProgramResult {
+    let (expected, _) = Address::find_program_address(
+        &[b"escrow", presale.as_ref(), owner.as_ref(), &[0]],
+        &PRESALE_PROGRAM_ID,
+    );
+    require(escrow.address() == &expected, OverflowError::NotAnEscrow)
+}
+
 /// `Escrow.total_deposit`, after checking the account really belongs to `owner`.
 pub fn escrow_deposit(
     escrow: &AccountView,

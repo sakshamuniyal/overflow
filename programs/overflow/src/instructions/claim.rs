@@ -72,6 +72,7 @@ pub fn process(accounts: &[AccountView], args: &[u8]) -> ProgramResult {
     let entry = *state.legs.get(leg as usize).ok_or(OverflowError::WrongLegStatus)?;
     require(entry.status == LegStatus::Settled, OverflowError::WrongLegStatus)?;
     require(&entry.presale == presale.address(), OverflowError::WrongPresale)?;
+    presale::require_escrow_of(escrow, &entry.presale, route.address())?;
     presale::escrow_deposit(escrow, &entry.presale, route.address())?;
 
     let payout = Payout {

@@ -50,6 +50,7 @@ pub fn process(accounts: &[AccountView]) -> ProgramResult {
         let view = PresaleView::load(refund.presale)?;
         require(!view.has_ended(unix_now()?), OverflowError::RollFirst)?;
 
+        presale::require_escrow_of(refund.escrow, &leg.presale, refund.route.address())?;
         let deposited = presale::escrow_deposit(refund.escrow, &leg.presale, refund.route.address())?;
         let before = refund.vault.amount;
         RouteSeeds::of(&refund.state).sign(|signers| refund.payout().withdraw(deposited, signers))?;

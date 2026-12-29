@@ -75,6 +75,8 @@ pub fn process(accounts: &[AccountView]) -> ProgramResult {
     let leg = state.current_leg()?;
     require(leg.status == LegStatus::Pending, OverflowError::WrongLegStatus)?;
     require(&leg.presale == presale.address(), OverflowError::WrongPresale)?;
+    // New in this version: the Anchor version took any escrow here.
+    presale::require_escrow_of(escrow, &leg.presale, route.address())?;
 
     let view = PresaleView::load(presale)?;
     view.assert_supported(&state.quote_mint)?;
