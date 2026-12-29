@@ -17,7 +17,7 @@ use error::OverflowError;
 use presale::{Payout, PresaleView, MEMO_PROGRAM_ID, PRESALE_AUTHORITY, PRESALE_PROGRAM_ID};
 use state::{Leg, LegStatus, Route, MAX_LEGS, ROUTE_SEED};
 
-declare_id!("Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR");
+declare_id!("FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa");
 
 fn unix_now() -> Result<u64> {
     Ok(Clock::get()?.unix_timestamp as u64)

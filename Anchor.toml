@@ -1,5 +1,7 @@
 [toolchain]
 anchor_version = "0.31.1"
+# Pinned: without it Anchor 0.31.1 picks Solana 2.1.0, whose compiler (Rust 1.79) is too old for this program.
+solana_version = "3.1.10"
 package_manager = "npm"
 
 [features]
@@ -7,7 +9,10 @@ resolution = false
 skip-lint = false
 
 [programs.devnet]
-overflow = "Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR"
+overflow = "FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa"
+
+[registry]
+url = "https://api.apr.dev"
 
 [provider]
 cluster = "devnet"

@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/overflow.json`.
  */
 export type Overflow = {
-  "address": "Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR",
+  "address": "FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa",
   "metadata": {
     "name": "overflow",
     "version": "0.1.0",
