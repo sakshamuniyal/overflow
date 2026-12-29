@@ -12,7 +12,7 @@ const ysabeau = localFont({
 export const metadata: Metadata = {
   title: "Overflow: your refund funds the next founder",
   description:
-    "Deposit once and rank up to three Meteora raises. When a raise can't take all of your money, the rest rolls into your next pick. Devnet, test money only.",
+    "Deposit once and rank up to three Meteora raises. When a raise can’t take all of your money, the rest rolls into your next pick. Devnet, test money only.",
 };
 
 export const viewport: Viewport = {

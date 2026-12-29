@@ -64,7 +64,7 @@ export function RaisesBoard() {
 function Unreachable({ onRetry, stale = false }: { onRetry: () => void; stale?: boolean }) {
   return (
     <Notice tone="problem" className={stale ? "mb-10" : "mt-14"}>
-      {stale ? "Devnet stopped answering, so these figures may be out of date." : "Devnet can't be reached right now."} The
+      {stale ? "Devnet stopped answering, so these figures may be out of date." : "Devnet can’t be reached right now."} The
       page tries again every 15 seconds.{" "}
       <button type="button" onClick={onRetry} className="underline underline-offset-[0.24em]">
         Try now

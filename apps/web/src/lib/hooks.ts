@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chainOffset } from "./chain";
 
-/** The chain's clock in unix seconds, ticking every second. Undefined until it has been read once. */
+/** The chain’s clock in unix seconds, ticking every second. Undefined until it has been read once. */
 export function useChainNow(): number | undefined {
   const [offset, setOffset] = useState<number>();
   const [, setTick] = useState(0);

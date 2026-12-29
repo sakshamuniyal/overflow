@@ -33,7 +33,7 @@ export function duration(seconds: number): string {
   return `${Math.floor(h / 24)} days`;
 }
 
-/** "Wed 30 Dec, 4:42 PM" in the visitor's own time zone. */
+/** "Wed 30 Dec, 4:42 PM" in the visitor’s own time zone. */
 export function when(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleString("en-GB", {
     weekday: "short",

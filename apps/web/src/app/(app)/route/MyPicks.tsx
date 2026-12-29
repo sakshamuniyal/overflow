@@ -164,14 +164,14 @@ function whatNext(view: RouteView, action: NextAction, now: number, kept: bigint
   switch (action.kind) {
     case "wait":
       if (here?.leg.status === LegStatus.Active)
-        return `${nameOf(here)} holds ${money(here.leg.deposited)} of your money and closes in ${duration(action.until - now)}. Then what it can't take moves ${next ? `into ${nameOf(next)}` : "back to you"}.`;
+        return `${nameOf(here)} holds ${money(here.leg.deposited)} of your money and closes in ${duration(action.until - now)}. Then what it can’t take moves ${next ? `into ${nameOf(next)}` : "back to you"}.`;
       return `${nameOf(here)} opens in ${duration(action.until - now)}. Your money goes in then.`;
     case "enter":
       return `${nameOf(legs[action.leg])} is open and ${money(vault)} of your money is ready to go in.`;
     case "rollInto":
-      return `${nameOf(legs[action.leg])} has closed. What it couldn't take is ready to move into ${nameOf(legs[action.next])}.`;
+      return `${nameOf(legs[action.leg])} has closed. What it couldn’t take is ready to move into ${nameOf(legs[action.next])}.`;
     case "roll":
-      return `${nameOf(legs[action.leg])} has closed. What it couldn't take is ready to collect.`;
+      return `${nameOf(legs[action.leg])} has closed. What it couldn’t take is ready to collect.`;
     case "skip":
       return `${nameOf(legs[action.leg])} closed before your money could reach it, so it gets skipped.`;
     case "sweep":

@@ -3,7 +3,7 @@ import { RankRaises } from "./RankRaises";
 
 export const metadata: Metadata = {
   title: "Rank your raises: Overflow",
-  description: "Pick up to three test raises on devnet and deposit once. Whatever one can't take rolls into the next.",
+  description: "Pick up to three test raises on devnet and deposit once. Whatever one can’t take rolls into the next.",
 };
 
 export default function NewPage() {

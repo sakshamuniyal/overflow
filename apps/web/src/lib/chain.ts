@@ -52,7 +52,7 @@ const READ = "confirmed" as const;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const base58 = (address: Address) => getBase58Decoder().decode(getAddressEncoder().encode(address)) as Base58EncodedBytes;
 
-/** The time programs see, as an offset from this computer's clock, which can be off. */
+/** The time programs see, as an offset from this computer’s clock, which can be off. */
 export async function chainOffset(): Promise<number> {
   const clock = await fetchSysvarClock(rpc, { commitment: READ });
   return Number(clock.unixTimestamp) - Date.now() / 1000;
@@ -127,7 +127,7 @@ export async function fetchRoutesOf(owner: Address): Promise<{ address: Address;
     .sort((a, b) => Number(b.route.createdAt - a.route.createdAt));
 }
 
-/** A token account's balance; zero if it does not exist yet. */
+/** A token account’s balance; zero if it does not exist yet. */
 export async function tokenBalance(account: Address): Promise<bigint> {
   const { value } = await rpc.getAccountInfo(account, { commitment: READ, encoding: "base64" }).send();
   if (!value) return 0n;
@@ -178,7 +178,7 @@ export async function sendWithWallet(
   try {
     ({ value: blockhash } = await rpc.getLatestBlockhash({ commitment: READ }).send());
   } catch {
-    throw new SendError("Devnet can't be reached right now. Nothing was sent. Check your connection and try again.", "network");
+    throw new SendError("Devnet can’t be reached right now. Nothing was sent. Check your connection and try again.", "network");
   }
   const message = pipe(
     createTransactionMessage({ version: 0 }),
@@ -192,7 +192,7 @@ export async function sendWithWallet(
     .simulateTransaction(unsigned, { encoding: "base64", commitment: READ, sigVerify: false, replaceRecentBlockhash: true })
     .send()
     .catch(() => {
-      throw new SendError("Devnet can't be reached right now. Nothing was sent. Check your connection and try again.", "network");
+      throw new SendError("Devnet can’t be reached right now. Nothing was sent. Check your connection and try again.", "network");
     });
   if (simulation.value.err) {
     throw new SendError(explainFailure(simulation.value.err, instructions, simulation.value.logs ?? []), "refused");
@@ -214,7 +214,7 @@ export async function sendWithWallet(
   try {
     await broadcast();
   } catch {
-    throw new SendError("Devnet can't be reached right now. Nothing was sent. Check your connection and try again.", "network");
+    throw new SendError("Devnet can’t be reached right now. Nothing was sent. Check your connection and try again.", "network");
   }
   onStage("confirming");
   for (;;) {

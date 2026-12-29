@@ -340,7 +340,7 @@ function Deposit({
         : !funds
           ? "Reading your balance…"
           : amount > funds.dollars
-            ? "You don't have that many test dollars."
+            ? "You don’t have that many test dollars."
             : amount < first.buyerMinimum
               ? `${raiseName(first)} needs more than that.`
               : funds.sol < SOL_NEEDED
@@ -399,8 +399,8 @@ function Deposit({
           <p className="text-slate">
             One signature.{" "}
             {picks.length > 1
-              ? `Whatever ${raiseName(first)} can't take rolls into ${raiseName(picks[1])} when it closes, with no second signature.`
-              : `Whatever ${raiseName(first)} can't take comes back to you when it closes.`}
+              ? `Whatever ${raiseName(first)} can’t take rolls into ${raiseName(picks[1])} when it closes, with no second signature.`
+              : `Whatever ${raiseName(first)} can’t take comes back to you when it closes.`}
           </p>
         )}
       </div>

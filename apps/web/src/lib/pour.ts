@@ -1,5 +1,5 @@
 /**
- * The hero's pour, as a function of time.
+ * The hero’s pour, as a function of time.
  *
  * Every amount comes from simulate() in @overflow/math, run on the numbers of
  * the devnet test run. This file only decides where the vessels sit and when
@@ -36,14 +36,14 @@ export const dollars = {
   home: toDollars(result.home),
 };
 
-/** Room left in Raise B before the backer's money arrives. */
+/** Room left in Raise B before the backer’s money arrives. */
 const roomB = Math.max(dollars.capB - dollars.othersB, 0);
 /** Of what arrives after B is full: the share B keeps, and the share that runs home. */
 const extraB = dollars.rolled - roomB;
 const keepShare = extraB > 0 ? (dollars.keptB - roomB) / extraB : 0;
 const homeShare = extraB > 0 ? dollars.home / extraB : 0;
 
-/** Dollars per second while the backer's money is moving. */
+/** Dollars per second while the backer’s money is moving. */
 const RATE = dollars.deposit / 1.5;
 
 /** Gravity and the speed a stream leaves its lip at, in drawing units (about a pixel) per second. */
@@ -83,11 +83,11 @@ export interface Stream {
 
 /** Where the money is at time `t`. */
 export interface Moment {
-  /** Everyone else's money in each raise, as a fraction of its cap. */
+  /** Everyone else’s money in each raise, as a fraction of its cap. */
   others: [number, number];
-  /** The backer's money in each raise, as a fraction of its cap, and in the dish, as a fraction of the deposit. */
+  /** The backer’s money in each raise, as a fraction of its cap, and in the dish, as a fraction of the deposit. */
   yours: [number, number, number];
-  /** The backer's dollars: put into A, kept by A, rolled on, kept by B, home. */
+  /** The backer’s dollars: put into A, kept by A, rolled on, kept by B, home. */
   figures: { inA: number; keptA: number; rolled: number; inB: number; keptB: number; home: number };
   /** Has Raise B reached the minimum it needs? */
   bReached: boolean;
@@ -102,7 +102,7 @@ export interface Layout {
   view: { width: number; height: number };
   /** Raise A, Raise B, and the dish that money comes home to. */
   vessels: [Vessel, Vessel, Vessel];
-  /** The deposit into A, A's overflow into B, B's overflow home. */
+  /** The deposit into A, A’s overflow into B, B’s overflow home. */
   streams: [Stream, Stream, Stream];
   /** Top-left corner of each set of figures, beside its vessel. */
   labels: { a: Point; b: Point; home: Point };
@@ -118,7 +118,7 @@ export interface Layout {
 /** What a layout decides: sizes and heights. Everything else follows from the money. */
 interface Plan {
   view: { width: number; height: number };
-  /** Radius of each raise's bowl, and the gap between its wall and the liquid. */
+  /** Radius of each raise’s bowl, and the gap between its wall and the liquid. */
   r: number;
   gap: number;
   /** Rim heights of Raise A, Raise B and the dish. */
@@ -136,7 +136,7 @@ interface Plan {
 
 function build(p: Plan): Layout {
   // The vessels step down and to the right, as in the logo. Each overflow
-  // falls just outside its raise's rim and lands left of the next one's centre.
+  // falls just outside its raise’s rim and lands left of the next one’s centre.
   const a = bowl(p.r + 1, p.rims[0], p.r, p.gap);
   const xAB = a.cx + p.r + p.clear + p.stream / 2;
   const b = bowl(xAB + 0.2 * p.r, p.rims[1], p.r, p.gap);
@@ -199,11 +199,11 @@ function build(p: Plan): Layout {
     const beforeFull = Math.min(inB, roomB);
     const afterFull = Math.max(inB - roomB, 0);
     const keptB = beforeFull + afterFull * keepShare;
-    // What has reached home: B's overflow, a fall later.
+    // What has reached home: B’s overflow, a fall later.
     const home = Math.max(reachedB(t - fallHome) - roomB, 0) * homeShare;
 
     // Bowl A is brim-full from the start: others are ten times over its cap.
-    // As the backer's kept dollars settle in, everyone else's share shrinks to match.
+    // As the backer’s kept dollars settle in, everyone else’s share shrinks to match.
     const othersA = fill * (1 - keptA / dollars.capA);
     const othersB = (fill * dollars.othersB - afterFull * keepShare) / dollars.capB;
 

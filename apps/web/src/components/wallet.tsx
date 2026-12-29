@@ -50,7 +50,7 @@ function Reconnect() {
   return null;
 }
 
-/** False on the server and in the first render, so wallet state never mismatches the server's HTML. */
+/** False on the server and in the first render, so wallet state never mismatches the server’s HTML. */
 export function useMounted(): boolean {
   return useSyncExternalStore(
     () => () => {},
@@ -64,7 +64,7 @@ export interface WalletState {
   ready: boolean;
   account: UiWalletAccount | undefined;
   wallets: UiWallet[];
-  /** The account can't sign for devnet: its wallet is set to another network. */
+  /** The account can’t sign for devnet: its wallet is set to another network. */
   wrongNetwork: boolean;
 }
 
@@ -106,7 +106,7 @@ function WalletChoice({ wallet, onConnected }: { wallet: UiWallet; onConnected: 
             if (accounts[0]) onConnected(accounts[0]);
             else setError("It shared no account.");
           } catch (e) {
-            setError(/reject|denied|cancel|declin|closed/i.test(String((e as Error)?.message)) ? "You cancelled." : "It didn't connect. Try again.");
+            setError(/reject|denied|cancel|declin|closed/i.test(String((e as Error)?.message)) ? "You cancelled." : "It didn’t connect. Try again.");
           }
         }}
         className="flex min-h-11 w-full items-center gap-3 px-5 py-2 text-left hover:underline disabled:opacity-60"

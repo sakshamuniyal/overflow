@@ -2,13 +2,13 @@
  * Test money: tops a devnet wallet up to $20,000 in test dollars, and sends
  * a little devnet SOL for fees if it has almost none.
  *
- * The faucet key comes from the server's environment only: FAUCET_KEY (the
- * key file's JSON array, set in Vercel's settings) or, on a developer's own
+ * The faucet key comes from the server’s environment only: FAUCET_KEY (the
+ * key file’s JSON array, set in Vercel’s settings) or, on a developer’s own
  * machine, FAUCET_KEY_FILE (a path to that file). It never reaches the browser.
  *
  * Limits: a wallet that already holds $20,000 gets nothing more, and one
  * address can ask five times an hour. The address limit lives in this
- * server's memory, so it is best effort: the money is worthless either way.
+ * server’s memory, so it is best effort: the money is worthless either way.
  */
 import {
   type Address,
@@ -75,7 +75,7 @@ const onDevnet = () =>
     .getGenesisHash()
     .send()
     .then((hash) => {
-      if (hash === MAINNET_GENESIS) throw new Error("This server's RPC is mainnet. Test money is devnet only.");
+      if (hash === MAINNET_GENESIS) throw new Error("This server’s RPC is mainnet. Test money is devnet only.");
     }));
 
 async function balanceOf(account: Address): Promise<bigint> {
@@ -88,11 +88,11 @@ const reply = (status: number, body: Record<string, unknown>) => Response.json(b
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { wallet?: unknown } | null;
   const wallet = typeof body?.wallet === "string" ? body.wallet.trim() : "";
-  if (!isAddress(wallet)) return reply(400, { message: "That isn't a Solana address." });
+  if (!isAddress(wallet)) return reply(400, { message: "That isn’t a Solana address." });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (tooMany(`ip:${ip}`) || tooMany(`wallet:${wallet}`)) {
-    return reply(429, { message: "That's a lot of test money already. Try again in an hour." });
+    return reply(429, { message: "That’s a lot of test money already. Try again in an hour." });
   }
 
   try {
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
     }
     return reply(504, { message: "Devnet is slow right now. Check your balance in a minute before asking again.", signature });
   } catch (e) {
-    if (e instanceof NotSetUp) return reply(503, { message: "Test money isn't switched on for this copy of the site." });
-    return reply(502, { message: "Devnet can't be reached right now. Try again in a minute." });
+    if (e instanceof NotSetUp) return reply(503, { message: "Test money isn’t switched on for this copy of the site." });
+    return reply(502, { message: "Devnet can’t be reached right now. Try again in a minute." });
   }
 }

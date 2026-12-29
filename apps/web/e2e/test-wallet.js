@@ -3,7 +3,8 @@
  * loads. It holds one throwaway devnet test key, passed in as
  * window.__TEST_WALLET_KEY (the 64 numbers of a Solana key file), and signs
  * whatever the app asks without a prompt. Never give it a key that holds
- * anything real.
+ * anything real. window.__TEST_WALLET may set { reject: true } to refuse
+ * every signature as a person would, or { chains: [...] } for another network.
  */
 (() => {
   const secret = Uint8Array.from(window.__TEST_WALLET_KEY);
@@ -27,7 +28,8 @@
   const pkcs8 = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20, ...secret.slice(0, 32)]);
   const key = crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"]);
 
-  const CHAINS = ["solana:devnet"];
+  const options = window.__TEST_WALLET ?? {};
+  const CHAINS = options.chains ?? ["solana:devnet"];
   const account = Object.freeze({
     address: base58(publicKey),
     publicKey,
@@ -72,6 +74,7 @@
         signTransaction: async (...inputs) =>
           Promise.all(
             inputs.map(async ({ transaction }) => {
+              if (options.reject) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
               // Wire format: a short-vec count of signatures, the signatures, then the message.
               let count = 0;
               let offset = 0;

@@ -3,11 +3,11 @@
 /**
  * The signature movement: money pouring from raise to raise.
  *
- * Levels, streams and figures all come from a layout's momentAt() in
+ * Levels, streams and figures all come from a layout’s momentAt() in
  * lib/pour.ts, which takes its amounts from @overflow/math. There are two
  * drawings, for a narrow and a wide space, and CSS shows one of them. The
  * server renders both settled, so the page reads the same without JavaScript
- * or with reduced motion. With motion, one loop writes the shown drawing's SVG
+ * or with reduced motion. With motion, one loop writes the shown drawing’s SVG
  * paths directly (no React render per frame) and stops when the liquid is
  * calm or off screen.
  */
@@ -82,7 +82,7 @@ function still(L: Layout, m: Moment, t: number): Paths {
 
 /**
  * A falling stream between its tail and its head, thinning as it speeds up.
- * An overflow starts as a thin sheet that leaves the liquid's surface, arches
+ * An overflow starts as a thin sheet that leaves the liquid’s surface, arches
  * over the top of the wall without touching it, and falls outside it.
  */
 function streamPath(s: Stream, t: number, landing: number, wobble: number): string {
@@ -114,7 +114,7 @@ function streamPath(s: Stream, t: number, landing: number, wobble: number): stri
   return `M${left.join("L")}${headCap}L${right.reverse().join("L")}${top}Z`;
 }
 
-/** From the top of the stream's right edge, back over the wall to its left edge. */
+/** From the top of the stream’s right edge, back over the wall to its left edge. */
 function lipPath(s: Stream): string {
   const { x: wx, y: rim, clear, sheet } = s.lip!;
   const crest = rim - clear - sheet;
@@ -372,7 +372,7 @@ export function Pour({ explorer }: { explorer: string }) {
         refs.yours[i].current?.setAttribute("d", hasYours ? layerPath(bowl, bound, top, wave, domes[i]) : "");
         refs.seams[i].current?.setAttribute("d", hasYours ? interfacePath(bowl, bound) : "");
       });
-      // The dish's liquid is thin: its ripples shrink to fit inside it.
+      // The dish’s liquid is thin: its ripples shrink to fit inside it.
       const thickness = surfaceY(d, 0) - surfaceY(d, levels[2]);
       const damp = Math.min(thickness / 6, 1);
       for (let i = 0; i < NODES; i++) dishWave[i] = surfaces[2].h[i] * damp;
@@ -427,7 +427,7 @@ export function Pour({ explorer }: { explorer: string }) {
     else setRun((r) => r + 1);
   };
   const stepNames = [
-    "Everyone else's money is in",
+    "Everyone else’s money is in",
     "Your $20,000 goes into Raise A",
     "Its overflow fills Raise B",
     "What is left comes home",

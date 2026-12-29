@@ -3,7 +3,7 @@ import { useState } from "react";
 import { explorer } from "@/lib/chain";
 import { money } from "@/lib/format";
 
-/** Asks the site's faucet for $20,000 in test dollars, plus devnet SOL for fees if the wallet has almost none. */
+/** Asks the site’s faucet for $20,000 in test dollars, plus devnet SOL for fees if the wallet has almost none. */
 export function TestMoneyButton({ wallet, onDone }: { wallet: string; onDone: () => void }) {
   const [state, setState] = useState<{ kind: "idle" | "asking" | "done" | "problem"; text?: string; signature?: string }>({ kind: "idle" });
   return (
@@ -21,7 +21,7 @@ export function TestMoneyButton({ wallet, onDone }: { wallet: string; onDone: ()
             });
             const body = (await res.json().catch(() => ({}))) as { message?: string; signature?: string; dollars?: string; sol?: string };
             if (!res.ok) {
-              setState({ kind: "problem", text: body.message ?? "The faucet didn't answer. Try again in a minute." });
+              setState({ kind: "problem", text: body.message ?? "The faucet didn’t answer. Try again in a minute." });
               return;
             }
             const got = [
@@ -31,7 +31,7 @@ export function TestMoneyButton({ wallet, onDone }: { wallet: string; onDone: ()
             setState({ kind: "done", text: `Sent ${got.join(" and ")}.`, signature: body.signature });
             onDone();
           } catch {
-            setState({ kind: "problem", text: "The faucet can't be reached right now. Check your connection and try again." });
+            setState({ kind: "problem", text: "The faucet can’t be reached right now. Check your connection and try again." });
           }
         }}
         className="min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2 disabled:opacity-60"

@@ -3,7 +3,7 @@ import { RaisesBoard } from "./RaisesBoard";
 
 export const metadata: Metadata = {
   title: "Raises: Overflow",
-  description: "Test raises on Meteora's presale program on devnet, with their caps, what's been offered and when they close.",
+  description: "Test raises on Meteora’s presale program on devnet, with their caps, what’s been offered and when they close.",
 };
 
 export default function RaisesPage() {

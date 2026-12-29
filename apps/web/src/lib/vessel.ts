@@ -13,7 +13,7 @@ export interface Vessel {
   cx: number;
   /** Height of the rim. */
   rim: number;
-  /** Radius of the wall's circle. */
+  /** Radius of the wall’s circle. */
   r: number;
   /** How far the wall reaches below the rim: `r` for a half bowl, less for a dish. */
   depth: number;
@@ -29,7 +29,7 @@ export function dish(cx: number, rim: number, half: number, depth: number, gap: 
   return { cx, rim, r: (half * half + depth * depth) / (2 * depth), depth, gap };
 }
 
-/** How far the circle's centre sits above the rim (0 for a half bowl). */
+/** How far the circle’s centre sits above the rim (0 for a half bowl). */
 const lift = (v: Vessel) => v.r - v.depth;
 
 /** Area of a unit circle below a chord at height `h` above its lowest point. */
@@ -39,7 +39,7 @@ function capArea(h: number): number {
 }
 
 const TABLE_SIZE = 512;
-/** For each filled fraction, the liquid's height as a fraction of the inner depth. Keyed by depth / radius. */
+/** For each filled fraction, the liquid’s height as a fraction of the inner depth. Keyed by depth / radius. */
 const tables = new Map<number, Float64Array>();
 function tableFor(ratio: number): Float64Array {
   const cached = tables.get(ratio);
@@ -91,7 +91,7 @@ export function wallPath(v: Vessel): string {
 }
 
 /**
- * One layer of liquid between two fill levels, as fractions of the vessel's
+ * One layer of liquid between two fill levels, as fractions of the vessel’s
  * area measured from the bottom (`below` < `above`). `wave` displaces the top
  * surface: one value per point, ends pinned to the wall. `dome` lifts the
  * middle of a brim-full surface above the rim, as a full glass does.

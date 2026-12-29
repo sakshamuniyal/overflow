@@ -5,8 +5,8 @@ const V = bowl(36, 7, 32, 2);
 const ratio = (a: bigint, b: bigint) => (b > 0n ? Number((a * 1_000_000n) / b) / 1_000_000 : 0);
 
 /**
- * A raise as a small bowl, drawn like the hero's: the bowl holds the cap,
- * pewter is everyone else's money, amber is the backer's own, with a
+ * A raise as a small bowl, drawn like the hero’s: the bowl holds the cap,
+ * pewter is everyone else’s money, amber is the backer’s own, with a
  * porcelain hairline between them, and a tick on the wall marks the minimum.
  * A raise over its cap is full, shared in proportion, with a dome above the rim.
  */
@@ -21,7 +21,7 @@ export function MiniBowl({
   offered: bigint;
   cap: bigint;
   minimum: bigint;
-  /** The backer's part of `offered`. */
+  /** The backer’s part of `offered`. */
   yours?: bigint;
   label: string;
   className?: string;
