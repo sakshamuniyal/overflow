@@ -3,7 +3,7 @@
  *
  *   pnpm --filter @overflow/bot showcase setup    # once: the test-dollar token, and SOL for the faucet
  *   pnpm --filter @overflow/bot showcase raises   # a batch of raises, all open now, ending one after another
- *   pnpm --filter @overflow/bot showcase keep     # the scheduled job: keeps raises open, one closing within the hour
+ *   pnpm --filter @overflow/bot showcase keep     # the scheduled job: keeps raises open, usually one closing within the hour
  *
  * The raises take turns. A hot one is already four times over its cap, so
  * most of what a backer puts in comes back as a refund. A quiet one is

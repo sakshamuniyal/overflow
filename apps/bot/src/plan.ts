@@ -2,19 +2,32 @@
 export type KindName = "hot" | "quiet";
 
 /**
+ * No new raise closes less than this long before or after another open one.
+ * GitHub often starts scheduled runs late, and two raises closing minutes
+ * apart are hard to rank and to watch.
+ */
+export const MIN_GAP = 1800;
+
+/**
  * What `keep` should open now. One raise should close between 10 and 70
  * minutes from now, so a visitor can always watch a roll within the hour, and
  * at least KEEP_OPEN raises should be open, closing an interval apart. Hot and
  * quiet take turns in closing order, so a hot raise's refund has a quiet one to
  * roll into.
+ *
+ * The hourly raise is skipped if it would close within MIN_GAP of another.
+ * That only happens when one closes 70 to 90 minutes from now, and that one is
+ * inside the hour by the time 20 minutes have passed.
  */
 export function plan(raises: { end: number; kind: KindName }[], now: number, keepOpen: number, everySeconds: number) {
-  const open = raises.filter((r) => r.end > now + 120).map((r) => r.end);
+  const live = raises.filter((r) => r.end > now).map((r) => r.end);
+  const open = live.filter((e) => e > now + 120);
   const ends: number[] = [];
-  if (!open.some((e) => e > now + 600 && e <= now + 4200)) ends.push(now + 3600);
-  let last = Math.max(now, ...open, ...ends);
+  const clear = (end: number) => [...live, ...ends].every((e) => Math.abs(e - end) >= MIN_GAP);
+  if (!open.some((e) => e > now + 600 && e <= now + 4200) && clear(now + 3600)) ends.push(now + 3600);
+  let last = Math.max(now, ...live, ...ends);
   while (open.length + ends.length < keepOpen) {
-    last += everySeconds;
+    last += Math.max(everySeconds, MIN_GAP);
     ends.push(last);
   }
   const known = [...raises];

@@ -48,3 +48,41 @@ test("fewer than four open: the gap is filled after the last one, an interval ap
     { end: 1800 + 3 * H, kind: "quiet" },
   ]);
 });
+
+const kinds = (ends: number[]) => ends.map((end, i) => ({ end, kind: (i % 2 ? "quiet" : "hot") as "hot" | "quiet" }));
+
+test("the hourly raise waits if it would close within 30 minutes of another", () => {
+  const far = [4 * H, 5 * H, 6 * H];
+  // Closing 75 and 85 minutes from now: an hourly raise would close 15 and 25 minutes before it.
+  assert.deepEqual(plan(kinds([75 * 60, ...far]), 0, 4, H), []);
+  assert.deepEqual(plan(kinds([85 * 60, ...far]), 0, 4, H), []);
+  // 95 minutes: 35 minutes apart, so it opens.
+  assert.deepEqual(plan(kinds([95 * 60, ...far]), 0, 4, H).map((r) => r.end), [H]);
+});
+
+test("a short interval is stretched to 30 minutes", () => {
+  assert.deepEqual(plan([], 0, 4, 600).map((r) => r.end), [H, H + 1800, H + 3600, H + 5400]);
+});
+
+test("whatever is open, nothing new closes within 30 minutes of another raise", () => {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  for (let run = 0; run < 2000; run++) {
+    const now = 1_800_000_000;
+    const raises = Array.from({ length: Math.floor(random() * 7) }, () => ({
+      end: now + Math.floor(random() * 7 * H) - H,
+      kind: (random() < 0.5 ? "hot" : "quiet") as "hot" | "quiet",
+    }));
+    const every = [60, 600, 1800, 3600, 5400][Math.floor(random() * 5)];
+    const wanted = plan(raises, now, 4, every).map((r) => r.end);
+    const others = raises.filter((r) => r.end > now).map((r) => r.end);
+    wanted.forEach((end, i) => {
+      assert.ok(end > now + 600, `run ${run}: closes too soon`);
+      for (const e of [...others, ...wanted.filter((_, j) => j !== i)])
+        assert.ok(Math.abs(end - e) >= 1800, `run ${run}: ${end - now} is within 30 minutes of ${e - now}`);
+    });
+  }
+});
