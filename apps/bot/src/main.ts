@@ -101,20 +101,26 @@ async function main() {
       const key = `${address}:${leg}`;
       if (route.legs[leg].status !== LegStatus.Settled || claimed.has(key)) continue;
       const ixs = await claim({ payer: bot, owner: route.owner, route: address, presale: route.legs[leg].presale, baseMint: baseMints[leg], leg });
-      // A refused claim usually means another bot already claimed it; either way it is not ours to repeat.
-      await submit(address, `claim leg ${leg}`, ixs);
+      // Sent only if the backer's token balance would go up, so a restart or a
+      // second bot does not pay for claims that move nothing. A refused claim
+      // is not ours to repeat either.
+      await submit(address, `claim leg ${leg}`, ixs, await findTokenAccount(baseMints[leg], route.owner));
       claimed.add(key);
     }
     return true;
   }
 
-  async function submit(address: Address, what: string, ixs: Instruction[]) {
-    // A short random pause spreads out two bots that saw the same moment.
-    await sleep(Math.random() * 1_000);
-    const result = await send(rpc, bot, ixs);
+  async function submit(address: Address, what: string, ixs: Instruction[], mustIncrease?: Address) {
+    // A random pause spreads out two bots that saw the same moment, so the
+    // later one usually sees the earlier one's step in its simulation.
+    await sleep(Math.random() * 2_000);
+    const result = await send(rpc, bot, ixs, { mustIncrease });
     if (result.ok) {
       stats.sent++;
       log("info", "sent", { route: short(address), action: what, tx: explorer(result.signature) });
+    } else if (result.nothingToDo) {
+      stats.refused++;
+      log("info", "skipped: nothing to move", { route: short(address), action: what });
     } else if (!result.signature) {
       stats.refused++;
       log("info", "skipped: the simulation refused it (another bot may have done it already)", {

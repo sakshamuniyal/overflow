@@ -80,9 +80,15 @@ export async function assertNotMainnet(rpc: Rpc) {
   if (genesis === MAINNET_GENESIS) throw new Error("This RPC is mainnet. Overflow runs on devnet with test tokens only.");
 }
 
+/**
+ * Every read is at "confirmed", the level the simulation uses, so a bot sees
+ * another bot's step about a second after it lands instead of after it is final.
+ */
+const READ = "confirmed" as const;
+
 /** The time programs see, which can be seconds away from this computer's clock. */
 export async function chainNow(rpc: Rpc): Promise<number> {
-  const clock = await withRetry("clock", () => fetchSysvarClock(rpc));
+  const clock = await withRetry("clock", () => fetchSysvarClock(rpc, { commitment: READ }));
   return Number(clock.unixTimestamp);
 }
 
@@ -91,6 +97,7 @@ export async function fetchRoutes(rpc: Rpc): Promise<{ address: Address; route: 
   const accounts = await withRetry("getProgramAccounts", () =>
     rpc
       .getProgramAccounts(OVERFLOW_PROGRAM_ADDRESS, {
+        commitment: READ,
         encoding: "base64",
         filters: [
           { dataSize: BigInt(getRouteSize()) },
@@ -107,17 +114,25 @@ export async function fetchRoutes(rpc: Rpc): Promise<{ address: Address; route: 
 }
 
 export async function fetchPresales(rpc: Rpc, addresses: Address[]) {
-  return (await withRetry("fetchPresales", () => presale.fetchAllPresale(rpc, addresses))).map((a) => a.data);
+  return (await withRetry("fetchPresales", () => presale.fetchAllPresale(rpc, addresses, { commitment: READ }))).map((a) => a.data);
 }
 
 export async function tokenBalance(rpc: Rpc, account: Address): Promise<bigint> {
-  const { value } = await withRetry("getTokenAccountBalance", () => rpc.getTokenAccountBalance(account).send());
+  const { value } = await withRetry("getTokenAccountBalance", () => rpc.getTokenAccountBalance(account, { commitment: READ }).send());
   return BigInt(value.amount);
 }
 
 export type Sent =
   | { ok: true; signature: Signature }
-  | { ok: false; reason: string; signature?: Signature; logs?: readonly string[] };
+  | { ok: false; reason: string; signature?: Signature; logs?: readonly string[]; nothingToDo?: true };
+
+/** A token account's amount: bytes 64 to 72 of its data. Zero if it does not exist yet. */
+function amountOf(data: string | undefined): bigint {
+  if (!data) return 0n;
+  const bytes = getBase64Encoder().encode(data);
+  if (bytes.length < 72) return 0n;
+  return new DataView(bytes.buffer, bytes.byteOffset + 64, 8).getBigUint64(0, true);
+}
 
 const jsonSafe = (_: string, v: unknown) => (typeof v === "bigint" ? Number(v) : v);
 
@@ -140,11 +155,25 @@ export function explain(err: unknown, ixs: readonly Instruction[]): string {
 
 /**
  * Simulates, then sends and waits for confirmation. A transaction that would
- * fail is not sent, so losing a race with another bot costs nothing. If the
- * blockhash expires before the transaction lands, it is rebuilt and sent
- * again: an expired transaction can never land, so it cannot run twice.
+ * fail is not sent, so losing a race with another bot usually costs nothing.
+ * With `mustIncrease`, a transaction that would succeed but leave that token
+ * account's balance as it is is not sent either: a claim with nothing left to
+ * claim. If the blockhash expires before the transaction lands, it is rebuilt
+ * and sent again: an expired transaction can never land, so it cannot run twice.
  */
-export async function send(rpc: Rpc, payer: KeyPairSigner, ixs: Instruction[]): Promise<Sent> {
+export async function send(
+  rpc: Rpc,
+  payer: KeyPairSigner,
+  ixs: Instruction[],
+  options: { mustIncrease?: Address } = {}
+): Promise<Sent> {
+  const watched = options.mustIncrease;
+  const before = watched
+    ? amountOf(
+        (await withRetry("getAccountInfo", () => rpc.getAccountInfo(watched, { commitment: READ, encoding: "base64" }).send()))
+          .value?.data[0]
+      )
+    : 0n;
   for (let attempt = 1; attempt <= 3; attempt++) {
     const { value: blockhash } = await withRetry("getLatestBlockhash", () =>
       rpc.getLatestBlockhash({ commitment: "confirmed" }).send()
@@ -159,11 +188,25 @@ export async function send(rpc: Rpc, payer: KeyPairSigner, ixs: Instruction[]): 
     const wire = getBase64EncodedWireTransaction(tx);
     const signature = getSignatureFromTransaction(tx);
 
-    const simulation = await withRetry("simulateTransaction", () =>
-      rpc.simulateTransaction(wire, { encoding: "base64", commitment: "confirmed" }).send()
-    );
-    if (simulation.value.err) {
-      return { ok: false, reason: explain(simulation.value.err, ixs), logs: simulation.value.logs ?? [] };
+    const simulation = await withRetry("simulateTransaction", async () => {
+      if (!watched) {
+        const { value } = await rpc.simulateTransaction(wire, { encoding: "base64", commitment: READ }).send();
+        return { err: value.err, logs: value.logs, after: undefined };
+      }
+      const { value } = await rpc
+        .simulateTransaction(wire, {
+          encoding: "base64",
+          commitment: READ,
+          accounts: { addresses: [watched], encoding: "base64" },
+        })
+        .send();
+      return { err: value.err, logs: value.logs, after: amountOf(value.accounts[0]?.data[0]) };
+    });
+    if (simulation.err) {
+      return { ok: false, reason: explain(simulation.err, ixs), logs: simulation.logs ?? [] };
+    }
+    if (simulation.after !== undefined && simulation.after <= before) {
+      return { ok: false, reason: "it would move nothing", nothingToDo: true };
     }
 
     const broadcast = () =>
