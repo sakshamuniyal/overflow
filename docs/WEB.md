@@ -27,11 +27,11 @@ Editing notes:
 - **Keep `cssMinify: false`** in `web/vite.config.ts`. The CSS minifier reorders a font rule and the numbers turn into old-style figures.
 
 ## Part 2: live devnet page (Wednesday)
-A second page in `web/` (for example `web/live/index.html`, listed as a second build input in `web/vite.config.ts`) that matches Part 1's design and follows the design rule above. Use `web/src/math.ts` for any refund amounts it works out. Reads the state that `npm run demo:setup` writes to `demo.json`.
+A second page in `web/` (for example `web/live/index.html`, listed as a second build input in `web/vite.config.ts`) that matches Part 1's design and follows the design rule above. Use `@overflow/math` (`packages/math`) for any refund amounts it works out. Reads the state that `npm run demo:setup` writes to `demo.json`.
 
 1. Two raise cards: cap, raised so far, countdown, status. Refresh every 5 seconds.
 2. **"My route":** each step with its amount and explorer link, using `nextAction()` for the "what happens next" line.
-3. Connect wallet, get test dollars, choose the order, deposit. Uses `openRoute` and `enterLeg` from `client/`, with one signature.
+3. Connect wallet, get test dollars, choose the order, deposit. Uses `openRoute` and `enterLeg` from `@overflow/client`, with one signature.
 4. **Stop** button: "Get my money back".
 
 Test dollars: only the demo wallet can mint them. Keep its key off the page. Pre-fund a few demo wallets, or run a small script for each tester.

@@ -20,13 +20,14 @@ Built for **Shipmas on Meteora Eco** (https://meteco.xyz/shipmas/), by a solo bu
 ## Current state
 Done and tested on a local chain against Meteora's real presale program:
 - `programs/overflow`: the automatic refund program, written with Pinocchio 0.12. The Anchor 0.31 version is tag `v0-anchor`; its binary is kept at `tests/reference/overflow-anchor.so` to compare against
-- `client/index.ts`: instruction builders plus `nextAction()`, the decision logic
-- `scripts/demo-setup.ts`: stages a hot raise, a quiet raise and one route
-- `scripts/crank.ts`: the bot that rolls refunds
+- `packages/client` (`@overflow/client`): the TypeScript client on `@solana/kit`. `src/generated/` is made by Codama from `target/idl/overflow.json` and Meteora's `fixtures/presale.idl.json`; around it sit the addresses, the instruction builders, error names and `nextAction()`, the decision logic
+- `packages/math` (`@overflow/math`): the exact refund maths in bigint, for the web pages. `tests/sim-math.test.ts` checks it against the real program's numbers and against `settle()` in `web/index.html`
+- `apps/bot` (`@overflow/bot`): the bot that rolls refunds. Retries, plain or JSON logs, `GET /health`, safe to run twice at once
+- `tests` (`@overflow/tests`): the program tests, on LiteSVM
+- `scripts/demo-setup.ts`: stages a hot raise, a quiet raise and one route. Still on web3.js and the old Anchor client (`scripts/anchor-client.ts`), which nothing else uses
 
 Website and brand:
 - `web/`: the website with its simulator (WEB.md part 1), live at https://overflow-brown.vercel.app. A plain HTML page (`web/index.html`) built with Vite, no React. Pushes to `main` deploy it on Vercel
-- `web/src/math.ts`: the exact refund maths for Wednesday's live page. `tests/sim-math.test.ts` checks it against the real program's numbers and against `settle()` in `web/index.html`
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
@@ -36,17 +37,19 @@ Not done:
 - [ ] Videos, posts, submission
 
 ## Commands
+A pnpm workspace (`pnpm-workspace.yaml`): `apps/*`, `packages/*` and `tests`. `web/` is outside it and keeps npm until the new site replaces it.
 ```bash
-npm install
-npm test              # 38 tests, about 12 seconds, no Solana tools needed
-npm run test:fuzz     # 2,000 random sequences on the old and new binaries, about 45 minutes
-npm run typecheck
-npm run build:program # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
-npm --prefix web install && npm run web:dev   # website at http://localhost:5173
+pnpm install
+pnpm test              # 38 tests, about 11 seconds, no Solana tools needed
+pnpm test:fuzz         # 2,000 random sequences on the old and new binaries, about 45 minutes
+pnpm typecheck         # root scripts plus every package
+pnpm generate          # rebuild packages/client/src/generated after changing target/idl/overflow.json
+pnpm build:program     # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
+npm --prefix web install && pnpm web:dev   # website at http://localhost:5173
 
-# Full rehearsal on your own machine (two terminals)
-npm run local:validator
-RPC_URL=http://127.0.0.1:8899 npm run demo:setup && RPC_URL=http://127.0.0.1:8899 npm run demo:crank
+# Full rehearsal on your own machine (two terminals; the validator is the 4.5 one, like devnet)
+pnpm local:validator
+RPC_URL=http://127.0.0.1:8899 pnpm demo:setup && RPC_URL=http://127.0.0.1:8899 ONCE=1 pnpm bot
 ```
 Deploy or upgrade on devnet with the Agave 4.5 CLI (installed apart from 3.1.10 by `agave-install init 4.5.2 --data-dir ~/.local/share/solana/agave-4.5.2 --config ~/.local/share/solana/agave-4.5.2/config.yml --no-modify-path`):
 ```bash
@@ -57,25 +60,31 @@ $S program deploy --buffer <buffer address> --program-id target/deploy/overflow-
 $S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --url devnet && cmp /tmp/onchain.so target/deploy/overflow.so
 ```
 
-`RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run (Meteora's minimum is 60).
+`RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run. Meteora's minimum is 60 seconds, counted from when the raise is created, so use 75 or more.
+
+The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turns it off; a second bot on the same machine needs another port), `ONCE=1` (stop when every route is finished) and `LOG_FORMAT=json`. `GET /health` answers 200 while rounds keep finishing and 503 once one is late. The bot refuses to start on mainnet.
 
 ## Rules
 - **Devnet and test tokens only.** The program is unaudited and holds other people's money. Do not add a mainnet config.
 - Never print, commit or ask for a private key or seed phrase.
-- Run `npm test` after any change to `programs/`, `client/` or `scripts/`. Rebuild first if Rust changed: tests load `target/deploy/overflow.so`.
+- Run `pnpm test` after any change to `programs/`, `packages/`, `apps/bot/` or `scripts/`. Rebuild first if Rust changed: tests load `target/deploy/overflow.so`.
 - Do not edit `fixtures/`. `presale.so` and `presale.idl.json` are Meteora's (MIT).
 - Funds may only ever reach a ranked raise or the route owner. Any new instruction needs a test that tries to send them elsewhere.
-- Reuse `nextAction()` in the web page. Do not write a second copy of that logic.
+- Reuse `nextAction()` from `@overflow/client` in the bot and the web pages. Do not write a second copy of that logic.
 - Keep to the roadmap's cut list. Suggest extras, do not build them.
 - **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. Part 2 must match `web/index.html`.
 
 ## Gotchas already hit
 - **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not delete it: if it is missing, `cargo build-sbf` writes a new random one, which is a different address.
-- **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A build without `--arch v3` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `npm run build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: it builds the program.
+- **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A build without `--arch v3` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `pnpm build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: it builds the program.
 - **Tests need LiteSVM 1.x** because 0.x cannot load a v3 program. 1.x takes `@solana/kit` addresses and transactions; `tests/harness.ts` converts the web3.js ones at the boundary.
 - **Public devnet RPC drops uploads** ("Max retries exceeded"). Write to a buffer with your own buffer keypair, as above, so a retry resumes. If an upload is abandoned, `solana program close <buffer>` returns its SOL. Deploying this program costs about 0.63 SOL.
 - **Dependencies are pinned** in `Cargo.lock`. Solana's compiler (platform tools v1.54) is Rust 1.89, and it rejects crates that need newer Rust. Do not run a bare `cargo update`.
-- **The interface files are kept by hand.** `target/idl/overflow.json` and `target/types/overflow.ts` describe the program; the client builds instructions from them with Anchor's TypeScript library, and passes every address itself. The program itself no longer uses Anchor, so nothing regenerates them: change them with the program.
+- **The interface files are kept by hand.** `target/idl/overflow.json` describes the program; `target/types/overflow.ts` is its typed copy for the old client in `scripts/`. The program no longer uses Anchor, so nothing regenerates them: change both with the program, then run `pnpm generate`. The generated client passes every address itself.
+- **Meteora's IDL clashes with Codama:** its types `PresaleArgs` and `PresaleRegistryArgs` collide with names Codama makes. `packages/client/scripts/generate.mjs` renames them to `PresaleParams` and `PresaleRegistryParams`.
+- **`fetchSysvarClock` is not in `@solana/kit`.** It comes from `@solana/sysvars`, at the same version as kit.
+- **pnpm build scripts:** `allowBuilds` in `pnpm-workspace.yaml` lets esbuild build and denies the optional native add-ons that web3.js and spl-token bring. The warning "bigint: Failed to load bindings, pure JS will be used" comes from that and is harmless.
+- **pnpm holds back new releases.** LiteSVM 1.6.6 and its platform packages are listed under `minimumReleaseAgeExclude`; without that a frozen install fails. Pin any other brand-new package the same way.
 - **Errors are numbers only.** The program keeps the Anchor version's error numbers (6000 and up, plus Anchor's account-check codes) but does not log names. `errorName()` in `tests/harness.ts` maps them.
 - **Per-buyer limit:** Meteora rejects a presale whose per-buyer maximum is above its cap. Oversubscribing 10x takes at least 10 buyers.
 - **Chain time is not your clock.** Use `chainNow()`.

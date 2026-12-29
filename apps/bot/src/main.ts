@@ -7,8 +7,8 @@
  *   ONCE=1 pnpm bot       # stop when every route is finished
  *
  * Safe to run twice at once: each call is simulated before it is sent, so
- * the bot that loses a race usually pays nothing, and the program refuses a
- * step that has already happened.
+ * the bot that loses a race usually pays nothing. The program refuses a roll
+ * or entry that has already happened; a second sweep or claim moves nothing.
  */
 import { createKeyPairSignerFromBytes, createSolanaRpc, type Address, type Instruction } from "@solana/kit";
 import {

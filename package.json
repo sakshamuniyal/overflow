@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "generate": "pnpm --filter @overflow/client generate",
     "build:program": "cargo build-sbf --manifest-path programs/overflow/Cargo.toml --tools-version v1.54 --arch v3 --sbf-out-dir target/deploy",
-    "local:validator": "solana-test-validator --reset --bpf-program presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj fixtures/presale.so --bpf-program $(node -p \"require('./target/idl/overflow.json').address\") target/deploy/overflow.so",
+    "local:validator": "${AGAVE_BIN:-$HOME/.local/share/solana/agave-4.5.2/active_release/bin}/solana-test-validator --reset --bpf-program presSVxnf9UU8jMxhgSMqaRwNiT36qeBdNeTRKjTdbj fixtures/presale.so --bpf-program $(node -p \"require('./target/idl/overflow.json').address\") target/deploy/overflow.so",
     "demo:setup": "tsx scripts/demo-setup.ts",
     "bot": "pnpm --filter @overflow/bot start",
     "web:dev": "npm --prefix web run dev",
