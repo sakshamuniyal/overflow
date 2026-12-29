@@ -29,6 +29,7 @@ import {
   getStopInstruction,
   getSweepInstruction,
 } from "./generated/overflow";
+import type { NextAction } from "./next-action";
 
 /** A roll plus the next entry measured 121,073 units in the tests. */
 export const ROLL_COMPUTE_UNITS = 250_000;
@@ -189,4 +190,31 @@ export async function sweepHome(p: {
     }),
     await sweep(p),
   ];
+}
+
+/**
+ * The instructions that carry out `action`, or none for "wait" and "done".
+ * The bot and the web pages both send these, so a step means the same thing
+ * wherever it starts. `presales` lines up with the route's legs.
+ */
+export async function stepInstructions(
+  action: NextAction,
+  p: { cranker: TransactionSigner; route: Address; owner: Address; quoteMint: Address; presales: readonly Address[] }
+): Promise<Instruction[]> {
+  const common = { cranker: p.cranker, route: p.route, quoteMint: p.quoteMint };
+  switch (action.kind) {
+    case "wait":
+    case "done":
+      return [];
+    case "enter":
+      return [await enterLeg({ ...common, presale: p.presales[action.leg] })];
+    case "rollInto":
+      return rollInto({ ...common, from: p.presales[action.leg], to: p.presales[action.next] });
+    case "roll":
+      return [await roll({ ...common, presale: p.presales[action.leg] })];
+    case "skip":
+      return [await skipLeg({ ...common, presale: p.presales[action.leg] })];
+    case "sweep":
+      return sweepHome({ payer: p.cranker, owner: p.owner, route: p.route, quoteMint: p.quoteMint });
+  }
 }

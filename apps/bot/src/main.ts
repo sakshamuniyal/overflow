@@ -13,17 +13,13 @@
 import { createKeyPairSignerFromBytes, createSolanaRpc, type Address, type Instruction } from "@solana/kit";
 import {
   claim,
-  enterLeg,
   findTokenAccount,
   LegStatus,
   nextAction,
   presaleTimes,
-  roll,
-  rollInto,
   type NextAction,
   type Route,
-  skipLeg,
-  sweepHome,
+  stepInstructions,
 } from "@overflow/client";
 import { readFileSync } from "node:fs";
 import { assertNotMainnet, chainNow, fetchPresales, fetchRoutes, send, tokenBalance, withRetry } from "./chain";
@@ -68,29 +64,15 @@ async function main() {
       log("info", "route", { route: short(address), next: said, vault: balance });
     }
 
-    const common = { cranker: bot, route: address, quoteMint: route.quoteMint };
-    let ixs: Instruction[];
-    switch (action.kind) {
-      case "wait":
-        return false;
-      case "done":
-        return claimAll(address, route, raises.map((r) => r.baseMint));
-      case "enter":
-        ixs = [await enterLeg({ ...common, presale: legs[action.leg].presale })];
-        break;
-      case "rollInto":
-        ixs = await rollInto({ ...common, from: legs[action.leg].presale, to: legs[action.next].presale });
-        break;
-      case "roll":
-        ixs = [await roll({ ...common, presale: legs[action.leg].presale })];
-        break;
-      case "skip":
-        ixs = [await skipLeg({ ...common, presale: legs[action.leg].presale })];
-        break;
-      case "sweep":
-        ixs = await sweepHome({ payer: bot, owner: route.owner, route: address, quoteMint: route.quoteMint });
-        break;
-    }
+    if (action.kind === "wait") return false;
+    if (action.kind === "done") return claimAll(address, route, raises.map((r) => r.baseMint));
+    const ixs = await stepInstructions(action, {
+      cranker: bot,
+      route: address,
+      owner: route.owner,
+      quoteMint: route.quoteMint,
+      presales: legs.map((l) => l.presale),
+    });
     await submit(address, said, ixs);
     return false;
   }
