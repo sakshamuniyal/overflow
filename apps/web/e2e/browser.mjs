@@ -91,6 +91,9 @@ export async function open({ wallet, width = 1280, height = 1000 } = {}) {
 
   await cdp("Page.enable");
   await cdp("Runtime.enable");
+  // Headless Chromium marks a page hidden after a few seconds, which pauses
+  // the pages' timed reads. A person looking at the page sees it visible.
+  await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
   if (wallet) {
     const options = { reject: Boolean(wallet.reject), chains: wallet.chains ?? ["solana:devnet"] };
     await cdp("Page.addScriptToEvaluateOnNewDocument", {

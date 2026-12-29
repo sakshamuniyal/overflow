@@ -31,7 +31,7 @@ export interface Polled<T> {
   refresh: () => void;
 }
 
-/** Reads `load` now and every `ms`, and again on `refresh()`. Pauses while the tab is hidden. */
+/** Reads `load` now and every `ms`, and again on `refresh()`. The timed reads pause while the tab is hidden. */
 export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key: string): Polled<T> {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<unknown>();
@@ -48,8 +48,8 @@ export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key
     const run = latest.current;
     if (!run) return;
     let live = true;
-    const read = () => {
-      if (document.hidden) return;
+    const read = (force = false) => {
+      if (document.hidden && !force) return;
       run().then(
         (d) => {
           if (!live) return;
@@ -59,13 +59,16 @@ export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key
         (e) => live && setError(e ?? new Error("failed"))
       );
     };
-    read();
-    const id = setInterval(read, ms);
-    document.addEventListener("visibilitychange", read);
+    // The first read, and the one after refresh(), happen even in a hidden tab:
+    // a wallet's window may cover the page just as a transaction lands.
+    read(true);
+    const tick = () => read();
+    const id = setInterval(tick, ms);
+    document.addEventListener("visibilitychange", tick);
     return () => {
       live = false;
       clearInterval(id);
-      document.removeEventListener("visibilitychange", read);
+      document.removeEventListener("visibilitychange", tick);
     };
   }, [key, ms, round]);
 

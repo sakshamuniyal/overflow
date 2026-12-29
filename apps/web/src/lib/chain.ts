@@ -8,7 +8,8 @@ import {
   type Address,
   type Base58EncodedBytes,
   compileTransaction,
-  createSolanaRpc,
+  createDefaultRpcTransport,
+  createSolanaRpcFromTransport,
   createTransactionMessage,
   getAddressEncoder,
   getBase58Decoder,
@@ -17,6 +18,7 @@ import {
   getSignatureFromTransaction,
   type Instruction,
   pipe,
+  type RpcTransport,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
@@ -40,7 +42,17 @@ import { explainFailure } from "./errors";
 
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
 export const CHAIN = "solana:devnet" as const;
-export const rpc = createSolanaRpc(RPC_URL);
+
+/** Public devnet sometimes leaves a request hanging. Each one gives up after
+ * this long, so the page says devnet is slow and the next read tries again. */
+const REQUEST_TIMEOUT_MS = 20_000;
+const http = createDefaultRpcTransport({ url: RPC_URL });
+const withTimeout = (<TResponse>(config: Parameters<RpcTransport>[0]) => {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const signal = config.signal && "any" in AbortSignal ? AbortSignal.any([config.signal, timeout]) : (config.signal ?? timeout);
+  return http<TResponse>({ ...config, signal });
+}) as RpcTransport;
+export const rpc = createSolanaRpcFromTransport(withTimeout);
 
 const cluster = RPC_URL.includes("devnet") ? "?cluster=devnet" : `?cluster=custom&customUrl=${encodeURIComponent(RPC_URL)}`;
 export const explorer = {
