@@ -1,10 +1,11 @@
 /**
- * Refund maths for the simulator.
+ * The exact refund maths, shared by the website, the bot and the tests.
  *
  * Amounts are bigints in millionths of a dollar, like the 6-decimal test token,
  * and division rounds down, as the on-chain program does. Plain floating point
  * gets the second reference refund in docs/WEB.md wrong in its last digit, so
- * keep this in bigint. Checked by tests/sim-math.test.ts.
+ * keep this in bigint. Checked by tests/sim-math.test.ts against the real
+ * program and against settle() in web/index.html.
  */
 
 export const DECIMALS = 6;
