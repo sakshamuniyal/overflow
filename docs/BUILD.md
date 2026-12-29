@@ -88,14 +88,14 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] Save this brief as `docs/BUILD.md`
 
 ### Step 1: devnet address (by Tue 29 Dec, 9 PM IST)
-- [ ] Install Anchor CLI 0.31.1, the version `Anchor.toml` pins
-- [ ] `anchor keys sync`: new program ID in `lib.rs`, `Anchor.toml` and the IDL
-- [ ] `anchor build`
-- [ ] `npm test` passes
-- [ ] Devnet SOL: about 2.1 needed (deploy wallet had 5 SOL at 7:43 PM, enough)
-- [ ] `anchor deploy --provider.cluster devnet`
-- [ ] Program keypair backed up outside the repo (later upgrades reuse this address)
-- [ ] Program ID and explorer link sent to the owner
+- [x] Install Anchor CLI 0.31.1, the version `Anchor.toml` pins
+- [x] `anchor keys sync`: new program ID in `lib.rs`, `Anchor.toml` and the IDL
+- [x] Build: `npm run build:program` (SBPF v3; a plain `anchor build` makes v0, which devnet refuses)
+- [x] `npm test` passes: 26 of 26, on the v3 binary, with LiteSVM 1.6.6
+- [x] Devnet SOL: the deploy cost about 0.63 SOL; 4.36 SOL left
+- [x] Deployed to devnet with the Agave 4.5.2 CLI (`anchor deploy` cannot send a v3 file); on-chain bytes match the tested file
+- [x] Program keypair backed up outside the repo (later upgrades reuse this address)
+- [x] Program ID and explorer link sent to the owner
 
 ### Step 2: program in Rust without Anchor (devnet roll by Wed 30 Dec, 6 PM IST)
 - [ ] Look up current Pinocchio (0.12+), pinocchio-token, -system and -associated-token-account versions and docs
@@ -156,3 +156,10 @@ Newest last. Facts only: what ran and what it showed.
 - **7:47 PM.** `anchor keys sync`: new program ID **`FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`** (updated `lib.rs` and `Anchor.toml`). Program keypair backed up to `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json` (mode 600, identical to `target/deploy/overflow-keypair.json`, which git ignores). Upgrades must use this keypair's address.
 - **7:49 PM.** First `anchor build` failed: Solana 2.1.0's compiler is Rust 1.79, but the `overflow` crate needs Rust 1.84 (and `indexmap`, `proc-macro-crate` need 1.82). Fixed by pinning `solana_version = "3.1.10"` in `Anchor.toml` (its tools, platform-tools v1.52, are Rust 1.89). This also stops Anchor switching the Solana CLI to 2.1.0: it now selects 3.1.10, the version that was installed.
 - **For Step 2:** crates.io on 29 Dec: `pinocchio` 0.12.0, `pinocchio-token` 0.9.0, `pinocchio-system` 0.7.1, `pinocchio-associated-token-account` 0.6.0, `pinocchio-memo` 0.5.0. They need Rust 1.89+, newer than Solana 2.1.0's compiler, so the new program builds with the Solana 3.1.10 tools.
+- **About 7:55 PM.** `anchor deploy` wrote the buffer, then devnet refused the program: "Detected sbpf_version required by the executable which are not enabled". Devnet runs Agave 4.5.2 and enforces SIMD-0500: new deploys and upgrades must be SBPF v3. The build was v0 (ELF machine 0x107, flags 0). Closed the leftover buffer and got its SOL back.
+- **About 8:00 PM.** v3 build: `anchor build --no-idl -- --tools-version v1.54 --arch v3` (default tools v1.52 fail with "can't find crate for `core`" under `--arch v3`; `--no-idl` because the IDL step rejects these flags). Result: 245,704 bytes, ELF machine "Linux BPF", flags 0x3. LiteSVM 0.3.3 and 0.8.0 cannot load it with any feature set ("invalid account data for instruction"); LiteSVM 1.6.6 can.
+- **8:02 PM.** Moved the tests to LiteSVM 1.6.6 and `@solana/kit` 8.7.0. Only `tests/harness.ts` changed: addresses become kit strings and each signed web3.js transaction is decoded into a kit transaction. `npm test`: 26 of 26 pass on the v3 binary; `npm run typecheck` clean. Commit `ee76058`.
+- **8:04 PM.** The 3.1.10 CLI cannot read a v3 file ("Failed to parse ELF file: invalid file header"), even with `--skip-feature-verify`. Installed the Agave 4.5.2 CLI in its own folder (`~/.local/share/solana/agave-4.5.2`); the default CLI stays 3.1.10.
+- **8:06 PM.** First 4.5.2 upload failed on the public RPC ("Max retries exceeded"); closed that buffer. Wrote a new buffer with a throwaway buffer keypair (`write-buffer`, first try), then `program deploy --buffer`.
+- **8:07 PM. Deployed.** Program **`FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`**, slot 538420336, signature `2VYk91raFDotAu7FC1VAJKqaysJS1JW9oShyQFEkKEAcfhUvtXmJnL2TBsFeg7P99Lsmrirnbp7hdxKHmffE2jy`. Upgrade authority: the deploy wallet `5hB4WPL4v5nrdFPLKkALpLjZ2DjzghRQo4qdxexMjyB7`. `solana program dump` of the deployed program is byte-identical to `target/deploy/overflow.so` (sha256 `d40458c2…`). Explorer: https://explorer.solana.com/address/FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa?cluster=devnet
+- **8:09 PM.** `npm run build:program` (now the v3 command) rebuilds a byte-identical file. **For Step 2:** the Pinocchio program must also build as SBPF v3, and the upgrade must be sent with the 4.5 CLI. Nothing has run against the devnet program yet.

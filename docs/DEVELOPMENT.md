@@ -30,7 +30,8 @@ Website and brand:
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
-- [ ] Deploy to devnet (nothing has run on devnet yet)
+- [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, byte-identical to the tested build. No roll has run on devnet yet
+- [ ] Run the demo on devnet: raise A's refund rolls into raise B
 - [ ] `web/`: live demo page (WEB.md part 2)
 - [ ] Videos, posts, submission
 
@@ -39,13 +40,22 @@ Not done:
 npm install
 npm test              # 26 tests, about 2 seconds, no Solana tools needed
 npm run typecheck
-npm run build:program # needs Rust, Solana CLI and Anchor 0.31.1
+npm run build:program # needs Rust, Solana CLI 3.1.10 and Anchor 0.31.1; builds SBPF v3 with platform tools v1.54
 npm --prefix web install && npm run web:dev   # website at http://localhost:5173
 
 # Full rehearsal on your own machine (two terminals)
 npm run local:validator
 RPC_URL=http://127.0.0.1:8899 npm run demo:setup && RPC_URL=http://127.0.0.1:8899 npm run demo:crank
 ```
+Deploy or upgrade on devnet with the Agave 4.5 CLI (installed apart from 3.1.10 by `agave-install init 4.5.2 --data-dir ~/.local/share/solana/agave-4.5.2 --config ~/.local/share/solana/agave-4.5.2/config.yml --no-modify-path`):
+```bash
+S=~/.local/share/solana/agave-4.5.2/active_release/bin/solana
+solana-keygen new --silent --no-bip39-passphrase -o /tmp/buffer.json   # throwaway; lets a failed upload resume
+$S program write-buffer target/deploy/overflow.so --buffer /tmp/buffer.json --url devnet
+$S program deploy --buffer <buffer address> --program-id target/deploy/overflow-keypair.json --url devnet
+$S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --url devnet && cmp /tmp/onchain.so target/deploy/overflow.so
+```
+
 `RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run (Meteora's minimum is 60).
 
 ## Rules
@@ -59,7 +69,10 @@ RPC_URL=http://127.0.0.1:8899 npm run demo:setup && RPC_URL=http://127.0.0.1:889
 - **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. Part 2 must match `web/index.html`.
 
 ## Gotchas already hit
-- **Program ID:** no program keypair is included. Before the first deploy run `anchor keys sync`, then `anchor build`, then `npm test`.
+- **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not run `anchor keys sync` again: it would make a new address.
+- **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A plain `anchor build` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `npm run build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: Anchor 0.31.1 builds with it.
+- **Tests need LiteSVM 1.x** because 0.x cannot load a v3 program. 1.x takes `@solana/kit` addresses and transactions; `tests/harness.ts` converts the web3.js ones at the boundary.
+- **Public devnet RPC drops uploads** ("Max retries exceeded"). Write to a buffer with your own buffer keypair, as above, so a retry resumes. If an upload is abandoned, `solana program close <buffer>` returns its SOL. Deploying this program costs about 0.63 SOL.
 - **Dependencies are pinned** in `Cargo.lock` (notably `blake3` 1.8.2) because Solana's compiler rejects crates that need newer Rust. Do not run a bare `cargo update`.
 - **`resolution = false`** in `Anchor.toml` is deliberate. Building the interface file fails with it on, so the client passes every address itself.
 - **Per-buyer limit:** Meteora rejects a presale whose per-buyer maximum is above its cap. Oversubscribing 10x takes at least 10 buyers.

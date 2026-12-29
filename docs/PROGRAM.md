@@ -38,7 +38,9 @@ All against Meteora's real program binary (`fixtures/presale.so`):
 
 Measured: a roll plus the next entry uses about 158,000 compute units and 730 of 1,232 bytes.
 
-**Not tested:** devnet, vesting presales, or two bots racing each other. Not audited.
+Deployed on devnet at `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa` (SBPF v3), the same bytes the tests run.
+
+**Not tested:** a roll on devnet, vesting presales, or two bots racing each other. Not audited.
 
 ## Known limits
 - **Beta dependency.** Presale Vault is in beta. If Meteora changes its account layout, the layout test should be the first to fail, but only after `fixtures/` is refreshed.
