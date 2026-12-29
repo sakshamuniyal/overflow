@@ -60,7 +60,7 @@ $S program deploy --buffer <buffer address> --program-id target/deploy/overflow-
 $S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --url devnet && cmp /tmp/onchain.so target/deploy/overflow.so
 ```
 
-`RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run. Meteora's minimum is 60 seconds, counted from when the raise is created, so use 75 or more.
+`RPC_URL` defaults to devnet. `WALLET` defaults to `~/.config/solana/id.json`. `A_SECONDS` and `B_SECONDS` set how long the raises run. Meteora's minimum is 60 seconds; 60 has been refused once (the script reads the time before it makes the mints), so use 75 or more.
 
 The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turns it off; a second bot on the same machine needs another port), `ONCE=1` (stop when every route is finished) and `LOG_FORMAT=json`. `GET /health` answers 200 while rounds keep finishing and 503 once one is late. The bot refuses to start on mainnet.
 
