@@ -41,7 +41,7 @@ import {
   PRESALE_AUTHORITY,
   PRESALE_EVENT_AUTHORITY,
   PRESALE_PROGRAM_ID,
-} from "../client";
+} from "./addresses";
 import { ANCHOR_BINARY, errorName, usd, World } from "./harness";
 
 const VERBOSE = !!process.env.ATTACK_VERBOSE;

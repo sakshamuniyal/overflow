@@ -25,7 +25,6 @@
  * names the new build to test (default target/deploy/overflow.so), so a long
  * run can use a copy while the program is rebuilt.
  */
-import { BN } from "@coral-xyz/anchor";
 import {
   createAssociatedTokenAccountIdempotentInstruction,
   createTransferInstruction,
@@ -56,14 +55,13 @@ import {
   deriveEscrow,
   deriveQuoteVault,
   deriveRoute,
-  legStatus,
   MEMO_PROGRAM_ID,
-  nextAction,
   OVERFLOW_PROGRAM_ID,
   PRESALE_AUTHORITY,
   PRESALE_EVENT_AUTHORITY,
   PRESALE_PROGRAM_ID,
-} from "../client";
+} from "./addresses";
+import { legStatus, nextAction } from "@overflow/client";
 import overflowIdl from "../target/idl/overflow.json";
 import { ANCHOR_BINARY, errorName, usd, World } from "./harness";
 
@@ -257,16 +255,16 @@ function routeState(w: World, route: PublicKey) {
   return w.route(route);
 }
 
-function vaultAmount(w: World, mint: PublicKey, owner: PublicKey): BN {
+function vaultAmount(w: World, mint: PublicKey, owner: PublicKey): bigint {
   const key = ata(mint, owner);
   const info = w.info(key);
-  if (!info || !info.owner.equals(TOKEN_PROGRAM_ID)) return new BN(0);
-  return new BN(unpackAccount(key, info).amount.toString());
+  if (!info || !info.owner.equals(TOKEN_PROGRAM_ID)) return 0n;
+  return unpackAccount(key, info).amount;
 }
 
-function buyerMinimum(w: World, presale: PublicKey): BN {
+function buyerMinimum(w: World, presale: PublicKey): bigint {
   const info = w.info(presale);
-  return info ? new BN(info.data.readBigUInt64LE(512).toString()) : new BN(0);
+  return info ? info.data.readBigUInt64LE(512) : 0n;
 }
 
 // ---------------------------------------------------------------------------

@@ -20,10 +20,19 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
-import { address, getTransactionDecoder, lamports } from "@solana/kit";
+import {
+  address,
+  createNoopSigner,
+  getTransactionDecoder,
+  type Instruction,
+  isSignerRole,
+  isWritableRole,
+  lamports,
+} from "@solana/kit";
+import * as overflow from "@overflow/client";
 import { FailedTransactionMetadata, LiteSVM, TransactionMetadata } from "litesvm";
 import path from "node:path";
-import { deriveEscrow, OVERFLOW_PROGRAM_ID, OverflowClient, PRESALE_PROGRAM_ID } from "../client";
+import { deriveEscrow, OVERFLOW_PROGRAM_ID, PRESALE_PROGRAM_ID } from "./addresses";
 import presaleIdl from "../fixtures/presale.idl.json";
 import overflowIdl from "../target/idl/overflow.json";
 
@@ -103,11 +112,82 @@ export function errorName(logLines: string[]): string {
   return logs;
 }
 
+/** A kit instruction as web3.js, for the web3.js transactions the tests build. */
+export function toWeb3(ix: Instruction): TransactionInstruction {
+  return new TransactionInstruction({
+    programId: new PublicKey(ix.programAddress),
+    keys: (ix.accounts ?? []).map((a) => ({
+      pubkey: new PublicKey(a.address),
+      isSigner: isSignerRole(a.role),
+      isWritable: isWritableRole(a.role),
+    })),
+    data: Buffer.from(ix.data ?? new Uint8Array()),
+  });
+}
+
+const kit = (k: PublicKey) => address(k.toBase58());
+/** Marks an account as a signer in a built instruction; the tests sign with web3.js keypairs. */
+const signer = (k: PublicKey) => createNoopSigner(kit(k));
+const big = (n: BN | number) => BigInt(n.toString());
+
+/**
+ * The client in packages/client, taking and giving web3.js types. Every
+ * instruction the tests send to Overflow is built by it.
+ */
+export class TestClient {
+  openRoute(p: { owner: PublicKey; id: BN | number; quoteMint: PublicKey; amount: BN; presales: PublicKey[] }) {
+    return overflow
+      .openRoute({ owner: signer(p.owner), id: big(p.id), quoteMint: kit(p.quoteMint), amount: big(p.amount), presales: p.presales.map(kit) })
+      .then(toWeb3);
+  }
+  enterLeg(p: { cranker: PublicKey; route: PublicKey; quoteMint: PublicKey; presale: PublicKey }) {
+    return overflow
+      .enterLeg({ cranker: signer(p.cranker), route: kit(p.route), quoteMint: kit(p.quoteMint), presale: kit(p.presale) })
+      .then(toWeb3);
+  }
+  roll(p: { route: PublicKey; quoteMint: PublicKey; presale: PublicKey }) {
+    return overflow.roll({ route: kit(p.route), quoteMint: kit(p.quoteMint), presale: kit(p.presale) }).then(toWeb3);
+  }
+  async rollInto(p: { cranker: PublicKey; route: PublicKey; quoteMint: PublicKey; from: PublicKey; to: PublicKey }) {
+    const ixs = await overflow.rollInto({
+      cranker: signer(p.cranker), route: kit(p.route), quoteMint: kit(p.quoteMint), from: kit(p.from), to: kit(p.to),
+    });
+    return ixs.map(toWeb3);
+  }
+  skipLeg(p: { route: PublicKey; quoteMint: PublicKey; presale: PublicKey }) {
+    return overflow.skipLeg({ route: kit(p.route), quoteMint: kit(p.quoteMint), presale: kit(p.presale) }).then(toWeb3);
+  }
+  async claim(p: { payer: PublicKey; owner: PublicKey; route: PublicKey; presale: PublicKey; baseMint: PublicKey; leg: number }) {
+    const ixs = await overflow.claim({
+      payer: signer(p.payer), owner: kit(p.owner), route: kit(p.route), presale: kit(p.presale), baseMint: kit(p.baseMint), leg: p.leg,
+    });
+    return ixs.map(toWeb3);
+  }
+  stop(p: { owner: PublicKey; route: PublicKey; quoteMint: PublicKey; presale: PublicKey }) {
+    return overflow
+      .stop({ owner: signer(p.owner), route: kit(p.route), quoteMint: kit(p.quoteMint), presale: kit(p.presale) })
+      .then(toWeb3);
+  }
+  sweep(p: { owner: PublicKey; route: PublicKey; quoteMint: PublicKey }) {
+    return overflow.sweep({ owner: kit(p.owner), route: kit(p.route), quoteMint: kit(p.quoteMint) }).then(toWeb3);
+  }
+  /** The generated decoder's route, with web3.js keys in place of kit addresses. */
+  decodeRoute(data: Buffer) {
+    const r = overflow.getRouteDecoder().decode(data);
+    return {
+      ...r,
+      owner: new PublicKey(r.owner),
+      quoteMint: new PublicKey(r.quoteMint),
+      legs: r.legs.map((leg) => ({ ...leg, presale: new PublicKey(leg.presale) })),
+    };
+  }
+}
+
 export class World {
   svm = new LiteSVM();
   admin = Keypair.generate();
   quoteMint!: PublicKey;
-  client: OverflowClient;
+  client = new TestClient();
   presaleProgram: Program<any>;
   /** Unix time the test clock starts at. */
   t0 = 1_800_000_000;
@@ -120,7 +200,6 @@ export class World {
       getMultipleAccountsInfo: async (keys: PublicKey[]) => keys.map((k) => this.info(k)),
       getAccountInfo: async (k: PublicKey) => this.info(k),
     } as unknown as Connection;
-    this.client = new OverflowClient(connection);
     this.presaleProgram = new Program(presaleIdl as any, { connection } as any);
     this.setTime(0);
     this.svm.airdrop(addr(this.admin.publicKey), lamports(1_000_000_000_000n));

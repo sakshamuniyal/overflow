@@ -2,12 +2,13 @@ import { BN } from "@coral-xyz/anchor";
 import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deriveEscrow, deriveRoute } from "../client";
+import { legStatus } from "@overflow/client";
+import { deriveEscrow, deriveRoute } from "./addresses";
 import { usd, USDC, World } from "./harness";
 
 const near = (actual: number, expected: number, tolerance = 0.01) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not close to ${expected}`);
-const status = (leg: any) => Object.keys(leg.status)[0];
+const status = legStatus;
 const CROWD = 100_000;
 
 /** Raise A is 20x oversubscribed. Raise B is $10K short of its $50K cap. */
