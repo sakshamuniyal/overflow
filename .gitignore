@@ -1,0 +1,16 @@
+node_modules/
+target/*
+!target/idl/
+!target/types/
+!target/deploy/
+target/deploy/*
+!target/deploy/overflow.so
+test-ledger/
+.anchor/
+demo.json
+web/dist/
+# Never commit wallets or program keypairs.
+*-keypair.json
+id.json
+.env*
+.DS_Store

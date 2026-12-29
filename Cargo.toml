@@ -1,0 +1,9 @@
+[workspace]
+members = ["programs/*"]
+resolver = "2"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = "z" # Smaller program: about 0.5 SOL cheaper to deploy.

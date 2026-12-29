@@ -1,0 +1,17 @@
+[toolchain]
+anchor_version = "0.31.1"
+package_manager = "npm"
+
+[features]
+resolution = false
+skip-lint = false
+
+[programs.devnet]
+overflow = "Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "npm test"
