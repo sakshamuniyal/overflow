@@ -22,19 +22,20 @@ Done and tested on a local chain against Meteora's real presale program:
 - `programs/overflow`: the automatic refund program, written with Pinocchio 0.12. The Anchor 0.31 version is tag `v0-anchor`; its binary is kept at `tests/reference/overflow-anchor.so` to compare against
 - `packages/client` (`@overflow/client`): the TypeScript client on `@solana/kit`. `src/generated/` is made by Codama from `target/idl/overflow.json` and Meteora's `fixtures/presale.idl.json`; around it sit the addresses, the instruction builders, error names and `nextAction()`, the decision logic
 - `packages/math` (`@overflow/math`): the exact refund maths in bigint, for the web pages. `tests/sim-math.test.ts` checks it against the real program's numbers and against `settle()` in `web/index.html`
-- `apps/bot` (`@overflow/bot`): the bot that rolls refunds. Retries, plain or JSON logs, `GET /health`, safe to run twice at once
+- `apps/bot` (`@overflow/bot`): the bot that rolls refunds. Retries, plain or JSON logs, `GET /health`, safe to run twice at once. `src/showcase.ts` makes the test dollars and the test raises the site lists
 - `tests` (`@overflow/tests`): the program tests, on LiteSVM
 - `scripts/demo-setup.ts`: stages a hot raise, a quiet raise and one route. Still on web3.js and the old Anchor client (`scripts/anchor-client.ts`), which nothing else uses
 
 Website and brand:
-- `apps/web` (`@overflow/web`): the new site, Next.js 16 and Tailwind 4. So far only the hero, waiting for approval; plan in `docs/DESIGN.md`. Run it with `pnpm --filter @overflow/web dev`
+- `apps/web` (`@overflow/web`): the new site and app, Next.js 16, React 19, Tailwind 4, `@solana/kit` and Wallet Standard. Home (hero, story, simulator, questions), Raises, Rank your raises, My picks, and `/api/test-money`. On `rebuild` only, not live yet; design in `docs/DESIGN.md`. Browser tests in `apps/web/e2e`
 - `web/`: the website with its simulator (WEB.md part 1), live at https://overflow-brown.vercel.app. A plain HTML page (`web/index.html`) built with Vite, no React. Pushes to `main` deploy it on Vercel
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
 - [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, upgraded the same evening to the Pinocchio build; the bytes on chain match the tested build
 - [x] Run the demo on devnet: raise A's refund rolled into raise B, on both builds (Tue 29 Dec; links in `docs/BUILD.md`)
-- [ ] `web/`: live demo page (WEB.md part 2)
+- [x] Live devnet pages (WEB.md part 2): built in `apps/web` on `rebuild`
+- [ ] The new site live, replacing `web/` (needs the owner's yes)
 - [ ] Videos, posts, submission
 
 ## Commands
@@ -46,7 +47,17 @@ pnpm test:fuzz         # 2,000 random sequences on the old and new binaries, abo
 pnpm typecheck         # root scripts plus every package
 pnpm generate          # rebuild packages/client/src/generated after changing target/idl/overflow.json
 pnpm build:program     # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
-npm --prefix web install && pnpm web:dev   # website at http://localhost:5173
+pnpm --filter @overflow/web dev   # the new site at http://localhost:3000
+npm --prefix web install && pnpm web:dev   # the first site at http://localhost:5173
+cargo clippy -p overflow --all-targets -- -D warnings   # program lint, as CI runs it
+
+# Test money and test raises on devnet (deploy wallet = RAISE_CREATOR in packages/client/src/devnet.ts)
+pnpm --filter @overflow/bot showcase setup    # once: the test-dollar mint and the faucet's SOL
+COUNT=8 FIRST_MINUTES=20 EVERY_MINUTES=20 pnpm --filter @overflow/bot showcase raises   # hot and quiet raises in turn
+
+# Browser tests against a running site (a throwaway devnet key; the test wallet signs without asking)
+E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/states.mjs
+E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/full-route.mjs   # deposits test money: needs an open raise
 
 # Full rehearsal on your own machine (two terminals; the validator is the 4.5 one, like devnet)
 pnpm local:validator
@@ -74,7 +85,7 @@ The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turn
 - Funds may only ever reach a ranked raise or the route owner. Any new instruction needs a test that tries to send them elsewhere.
 - Reuse `nextAction()` from `@overflow/client` in the bot and the web pages. Do not write a second copy of that logic.
 - Keep to the roadmap's cut list. Suggest extras, do not build them.
-- **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. Part 2 must match `web/index.html`.
+- **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. `docs/DESIGN.md` wins over anything else: flat, no gradients, no drop shadows, no parallax.
 
 ## Gotchas already hit
 - **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not delete it: if it is missing, `cargo build-sbf` writes a new random one, which is a different address.
@@ -94,3 +105,9 @@ The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turn
 - **`cssMinify: false`** in `web/vite.config.ts` is deliberate. The CSS minifier reorders a font rule in `web/index.html` and the numbers turn into old-style figures.
 - **Vercel builds from `web/`** (project root directory, Vite preset). Deploy by pushing to `main`. The site answers at https://overflow-brown.vercel.app and https://overflow-raise.vercel.app.
 - On Intel machines LiteSVM leaves bad floating-point state after a transaction. `settleFpu()` in `tests/harness.ts` handles it. Leave it in.
+- **Do not reformat the program casually.** The program source is not rustfmt-formatted, and the binary records line numbers for its error locations, so a reformat changes the bytes and they no longer match devnet. CI pins the hash of `target/deploy/overflow.so`: format, rebuild, test and upgrade devnet together, then update the hash in `.github/workflows/ci.yml`.
+- **Clippy on the host needs the curve maths.** Address derivation is a syscall on Solana but needs `solana-address`'s `curve25519` feature elsewhere. `programs/overflow/Cargo.toml` adds it for non-Solana targets only; the deployed binary is unchanged.
+- **The secret scan flags public addresses** that follow the word "key". Check each finding by hand; add a known false one to `.gitleaksignore` by its fingerprint (commit:file:rule:line).
+- **A wallet is only restored if it already lists the account.** `@solana/react` keeps the choice in localStorage but cannot reconnect; `Reconnect` in `apps/web/src/components/wallet.tsx` asks the wallet with `standard:connect` and `silent: true`.
+- **The test-money endpoint's key** comes from `FAUCET_KEY` (the key file's JSON) or `FAUCET_KEY_FILE` (a path, for local runs in `apps/web/.env.local`, which is git-ignored). Without either it answers 503.
+- **Picks must close in order.** The program refuses picks that do not close later than the one before (`LEGS_NOT_STAGGERED`), so Rank your raises orders them by closing time and leaves out raises closing within a minute.

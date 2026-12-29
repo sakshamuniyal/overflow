@@ -141,11 +141,11 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] "Devnet, test money only" on every app page; copy follows "Safe to say" in `docs/PITCH.md`
 
 ### Step 6: finish (features frozen Thu 31 Dec, 2 PM; live by 5 PM)
-- [ ] GitHub Actions: Rust format and lint, program tests, typecheck, web build, browser test of the full route, secret scan
-- [ ] Keyboard, contrast, phone layout and loading speed checked; failures fixed
+- [ ] GitHub Actions: Rust format and lint, program tests, typecheck, web build, browser test of the full route, secret scan. All in `.github/workflows/ci.yml` and green except two: the format check is held back (a reformat changes the deployed bytes; needs the owner's yes to upgrade devnet), and the browser test runs once a throwaway key is in the repo's `E2E_WALLET_KEY` secret
+- [x] Keyboard, contrast, phone layout and loading speed checked; failures fixed (the phone header wrapped below 390 px with a wallet connected)
 - [ ] Vercel preview deployed, link sent
 - [ ] **ASK:** owner approves before merging to `main` or changing the live site; both current addresses keep working
-- [ ] README, docs/DEVELOPMENT.md and docs updated, with known limits and "unaudited"
+- [x] README, docs/DEVELOPMENT.md and docs updated, with known limits and "unaudited" (README rewritten for this branch, with the `v0-anchor` warning kept)
 
 If time runs short, cut in this order: bot hosting, page transitions, the scroll story. Never cut security checks or tests.
 
@@ -199,3 +199,8 @@ Newest last. Facts only: what ran and what it showed.
   - The step from `nextAction()` to instructions moved into the client (`stepInstructions`), so the bot and the web pages send the same thing; the bot ran once on devnet afterwards and found both demo routes finished.
   - Web app: Raises, Rank your raises, My picks and `/api/test-money`, on @solana/kit 8.7.0, @solana/react 8.7.0 and Wallet Standard (@wallet-standard/react 1.0.3). Every transaction is simulated before the wallet is asked, signed in the wallet, then sent through our own RPC and watched. The home page has its sections back: the story, how it works, a simulator on `simulate()`, progress and questions.
   - Browser tests in headless Chromium with a Wallet Standard test wallet and a throwaway key: `apps/web/e2e/full-route.mjs` got $20,000 and 0.05 SOL from the test-money endpoint, picked Raises 1 and 2, deposited $1,000 with one signature, and found the picks on My picks after a reload. `apps/web/e2e/states.mjs` passes: no wallet, wrong network, too little test money, a refused signature, devnet blocked.
+- **2:30 AM. Step 6: checks, CI and docs.**
+  - Program lint: `cargo clippy -D warnings` is clean. Off Solana, address derivation needs `solana-address`'s curve maths, added for non-Solana targets only; `should_implement_trait` is allowed in `Cargo.toml`, not in the source. The binary is still `015fe71c…`, the bytes on devnet, and `pnpm test` passes (38).
+  - Format: `cargo fmt --check` fails; the source was never rustfmt-formatted. Formatting moves lines, the binary records line numbers for error locations, and the rebuilt binary became `c2ed0a01…`. Held back, so the tested build stays the deployed one.
+  - CI (`.github/workflows/ci.yml`): program lint and the devnet hash, tests, typecheck, web build, secret scan, and the browser tests on devnet when `E2E_WALLET_KEY` is set. First runs green; the full-history secret scan found one false finding (the faucet's public address after the word "key"), now in `.gitleaksignore`, then 43 commits clean.
+  - Keyboard: a skip link, a visible focus ring on every stop and a logical order on all four pages; every control has a name; one `h1` each. Contrast on porcelain: ink 14.6:1, slate 5.6:1, deep amber 5.6:1; plain amber and pewter only fill shapes inside ink outlines. Phones: no sideways scroll at 390 or 320 px, no text under 14 px. The header wrapped with a wallet connected; it now stays on one line from 360 px. Loading: 210 to 245 KB per page, fonts included.

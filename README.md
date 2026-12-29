@@ -8,24 +8,57 @@ Built on [Meteora's Presale Vault](https://docs.meteora.ag/helper-products/presa
 
 > Unaudited hackathon project. Devnet and test tokens only.
 
+> [!WARNING]
+> **Do not deploy the earlier Anchor version**, kept at tag `v0-anchor` (and on `main` until this branch is merged). It has an escrow bug: `enter_leg` accepts any escrow, so anyone calling it for someone else's route could pass an escrow of their own and buy with that route's money. Our own attack tests found it. The program in `programs/overflow` here is the fixed version, and it is the one now on devnet.
+
+## On devnet
+- **Program:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, running the fixed build since Tue 29 Dec 2026. The bytes on chain match `target/deploy/overflow.so`, the file the tests load. CI checks its hash.
+- **A refund rolling into the next raise:** [the roll on Solana Explorer](https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet), from a test run with test money.
+- **Test raises and test dollars:** made by `pnpm --filter @overflow/bot showcase`. The raises are not real and their tokens are worth nothing.
+
+## How it works
+1. You pick up to three raises. They roll in the order they close.
+2. One signature deposits your test dollars into the first.
+3. When a raise closes oversubscribed or fails, anyone can trigger the roll: the program takes the refund from Meteora and puts it into your next pick. Our bot does it while it runs, and the My picks page has a button for it.
+4. The tokens you bought and anything left over can only go back to your wallet. You can stop whenever you like: money not yet spent comes back to you.
+
 ## Try it
-**Website and simulator:** https://overflow-brown.vercel.app
+**Website:** https://overflow-brown.vercel.app
 
 ```bash
-npm install
-npm test
+pnpm install
+pnpm test                          # 38 tests against Meteora's real presale program, about 11 s
+pnpm --filter @overflow/web dev    # the app at http://localhost:3000
 ```
-The tests run Overflow next to Meteora's real presale program on a local chain. See [docs/PROGRAM.md](docs/PROGRAM.md) for the design and limits, and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full rehearsal.
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) has the rest: building the program, the bot, test raises, the browser tests and deploying.
 
 ## Layout
 | Path | What |
 |---|---|
-| `programs/overflow` | Automatic refund program (Anchor) |
-| `client` | TypeScript client and route logic |
-| `scripts` | Demo setup and the rolling bot |
-| `tests` | Tests against Meteora's program, plus the website's refund maths |
-| `web` | The website: a plain HTML page with the simulator, built with Vite |
+| `programs/overflow` | The program, in Rust with Pinocchio |
+| `packages/client` | TypeScript client on `@solana/kit`, and `nextAction()`, the one copy of the "what happens next" logic |
+| `packages/math` | Exact refund maths in bigint |
+| `apps/web` | The website and app: Next.js, React and Wallet Standard |
+| `apps/bot` | The bot that rolls refunds, and the script that makes test raises |
+| `tests` | Program tests on LiteSVM, next to Meteora's real program |
+| `web` | The first website, a plain HTML page with the simulator |
 | `marketing` | Logos, banner, link preview, post images and screenshots |
-| `docs` | Idea, roadmap, website spec, posts |
+| `docs` | Idea, program, design, roadmap, build log, posts |
 
-`fixtures/presale.so` and `fixtures/presale.idl.json` come from [MeteoraAg/presale-sdk](https://github.com/MeteoraAg/presale-sdk), MIT licensed. The website's typeface, Ysabeau, is under the SIL Open Font License (`web/public/fonts/OFL.txt`).
+## Checks
+Every push runs [CI](.github/workflows/ci.yml): the program lint, the tests, typecheck, the web build, a secret scan, and (with a throwaway devnet wallet in the repo's secrets) a browser test of the full route on devnet.
+
+## Known limits
+- **Unaudited.** The program holds other people's money and nobody outside this project has reviewed it. Test money only.
+- **Upgrade key.** The deploy wallet can still change the program. A real launch needs that key locked or shared, and an audit.
+- **Meteora's Presale Vault is in beta.** The tests use Meteora's program from their SDK repo; the version on devnet could differ. Both devnet runs matched the tests to the millionth of a dollar.
+- **Which raises work:** Meteora pro rata presales, open to anyone, using the standard SPL Token program, with no deposit fee.
+- **Up to three picks**, each closing after the one before. A refund only exists once a raise closes, so the next must still be open.
+- **The roll needs a trigger.** Anyone can send it, but no bot runs around the clock yet. If nobody triggers it before the next pick closes, that pick is skipped and the money goes on or back to you.
+- **Per-buyer limits.** Anything above a raise's per-buyer maximum waits in Overflow and joins the next roll.
+- **Small costs nobody repays yet:** whoever enters a raise pays a small deposit for Meteora's escrow account, and the account that holds your picks is never closed, so its rent stays locked.
+- **Test-money limit.** The site's test-money endpoint counts requests in memory, so its limit resets when the server restarts.
+
+More in [docs/PROGRAM.md](docs/PROGRAM.md).
+
+`fixtures/presale.so` and `fixtures/presale.idl.json` come from [MeteoraAg/presale-sdk](https://github.com/MeteoraAg/presale-sdk), MIT licensed. The typeface, Ysabeau, is under the SIL Open Font License (`apps/web/src/fonts/OFL.txt`).
