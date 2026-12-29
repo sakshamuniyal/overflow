@@ -31,8 +31,8 @@ Website and brand:
 - `marketing/`: logos, banner, link preview, post images and screenshots
 
 Not done:
-- [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, byte-identical to the tested build. One full demo route has run on it
-- [x] Run the demo on devnet: raise A's refund rolled into raise B (Tue 29 Dec; links in `docs/BUILD.md`)
+- [x] Deploy to devnet: program `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`, deployed Tue 29 Dec, upgraded the same evening to the Pinocchio build; the bytes on chain match the tested build
+- [x] Run the demo on devnet: raise A's refund rolled into raise B, on both builds (Tue 29 Dec; links in `docs/BUILD.md`)
 - [ ] `web/`: live demo page (WEB.md part 2)
 - [ ] Videos, posts, submission
 
@@ -56,7 +56,8 @@ Deploy or upgrade on devnet with the Agave 4.5 CLI (installed apart from 3.1.10 
 S=~/.local/share/solana/agave-4.5.2/active_release/bin/solana
 solana-keygen new --silent --no-bip39-passphrase -o /tmp/buffer.json   # throwaway; lets a failed upload resume
 $S program write-buffer target/deploy/overflow.so --buffer /tmp/buffer.json --url devnet
-$S program deploy --buffer <buffer address> --program-id target/deploy/overflow-keypair.json --url devnet
+$S program dump <buffer address> /tmp/buffer.so --url devnet && cmp /tmp/buffer.so target/deploy/overflow.so   # check before going live
+$S program upgrade <buffer address> FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa --upgrade-authority ~/.config/solana/id.json --url devnet
 $S program dump FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa /tmp/onchain.so --url devnet && cmp /tmp/onchain.so target/deploy/overflow.so
 ```
 
@@ -78,6 +79,7 @@ The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turn
 - **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not delete it: if it is missing, `cargo build-sbf` writes a new random one, which is a different address.
 - **Devnet only accepts SBPF v3 programs** (SIMD-0500, Agave 4.5). A build without `--arch v3` makes v0 and devnet rejects it with "Detected sbpf_version ... not enabled". Use `pnpm build:program`. The 3.1.10 CLI cannot read a v3 file ("invalid file header"), so deploy with the 4.5 CLI above. Keep 3.1.10 as the default: it builds the program.
 - **Tests need LiteSVM 1.x** because 0.x cannot load a v3 program. 1.x takes `@solana/kit` addresses and transactions; `tests/harness.ts` converts the web3.js ones at the boundary.
+- **The 4.5 CLI does not read the 3.1.10 config.** Without a signer it fails with "No default signer found": add `-k ~/.config/solana/id.json` to every `$S` command above. An upgrade shrinks the program's data account to the new size and returns the spare rent.
 - **Public devnet RPC drops uploads** ("Max retries exceeded"). Write to a buffer with your own buffer keypair, as above, so a retry resumes. If an upload is abandoned, `solana program close <buffer>` returns its SOL. Deploying this program costs about 0.63 SOL.
 - **Dependencies are pinned** in `Cargo.lock`. Solana's compiler (platform tools v1.54) is Rust 1.89, and it rejects crates that need newer Rust. Do not run a bare `cargo update`.
 - **The interface files are kept by hand.** `target/idl/overflow.json` describes the program; `target/types/overflow.ts` is its typed copy for the old client in `scripts/`. The program no longer uses Anchor, so nothing regenerates them: change both with the program, then run `pnpm generate`. The generated client passes every address itself.

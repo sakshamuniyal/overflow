@@ -50,15 +50,15 @@ Added with the rewrite:
 
 Measured: a roll plus the next entry uses 121,073 compute units (the Anchor version: 137,726) and 730 of 1,232 bytes.
 
-Deployed on devnet at `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa` (SBPF v3), the same bytes the tests run.
+Deployed on devnet at `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa` (SBPF v3). Upgraded to this Pinocchio build on Tue 29 Dec at 10:07 PM IST; the bytes on chain are the ones the tests run (sha256 `015fe71c…`, 68,008 bytes). The Anchor build ran there before it, and had the escrow hole described above.
 
-One full demo route ran on devnet on 29 Dec: raise A's refund rolled into raise B, and the leftovers came home (links in `docs/BUILD.md`).
+Two full demo routes ran on devnet on 29 Dec, one on each build, with the same result: raise A's refund rolled into raise B, and the leftovers came home (links in `docs/BUILD.md`). The second was cranked by two bots at once; the program refused the repeated roll, and the repeated sweep moved nothing.
 
-**Not tested:** vesting presales, or two bots racing each other. Not audited.
+**Not tested:** vesting presales. Not audited.
 
 ## Known limits
 - **Beta dependency.** Presale Vault is in beta. If Meteora changes its account layout, the layout test should be the first to fail, but only after `fixtures/` is refreshed.
-- **Fixture vs devnet.** The binary comes from Meteora's SDK repo (commit `de60813`). The version live on devnet could differ, so do one real roll there before building on it.
+- **Fixture vs devnet.** The binary comes from Meteora's SDK repo (commit `de60813`). The version live on devnet could differ. Both devnet demos gave, to the millionth of a dollar, the amounts the tests give against the fixture; check again if Meteora upgrades it.
 - **Per-buyer limits.** Anything above a raise's per-buyer maximum stays in the vault and joins the next roll.
 - **Bot costs.** Whoever calls `enter_leg` pays a small rent deposit for the escrow and is not repaid.
 - **Route accounts are never closed**, so their rent stays locked.
