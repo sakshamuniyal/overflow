@@ -1,5 +1,7 @@
 # The on-chain program
 
+Rust with Pinocchio 0.12, no Anchor (`programs/overflow`). It keeps the Anchor version's interface byte for byte: the same instructions, accounts, data, addresses, error numbers and events, so the client and the interface files in `target/idl/` did not change. The Anchor version is tag `v0-anchor`; its binary is `tests/reference/overflow-anchor.so`.
+
 ## Design
 Each route is a program-owned account (PDA) that **owns the presale escrows itself**. That is what makes refunds automatic: Meteora only pays a refund when the escrow's owner signs, and the program can sign for the route at any time.
 
@@ -25,6 +27,11 @@ backer --open_route--> Route vault --enter_leg--> Raise A
 
 `programs/overflow/src/presale.rs` talks to Meteora's program directly: fixed byte offsets for reading, hand-built instructions for calling. One test compares those offsets with Meteora's own decoder.
 
+Every account check Anchor made is written out in `checks.rs` and the instruction files, in Anchor's order, so a bad call fails with the same error number as before. Three checks are new:
+- **The escrow must be the route's own** (`NotAnEscrow`, 6001), in `enter_leg`, `roll`, `stop` and `claim`. Meteora's deposit credits any escrow it is given, so the Anchor version let a caller of `enter_leg` pass an escrow of their own and buy with the route's money. The tests show the old binary allowing this and the new one refusing it.
+- **No account twice where one is written** (`DuplicateAccount`, 6020).
+- **`open_route` checks the vault address before creating the vault.** Same error as a wrong vault that already exists (3014); the Anchor version failed this call inside the runtime instead.
+
 ## Which raises it accepts
 Pro rata, permissionless, no deposit fee, SPL Token on both sides, same quote token for all, and each ending later than the one before. Anything else is refused when the route opens.
 
@@ -34,9 +41,14 @@ All against Meteora's real program binary (`fixtures/presale.so`):
 - Owner stops before, during and after a raise.
 - Strangers cannot stop a route, or redirect money or tokens. Creating the route's escrow first does not block it.
 - Wrong raise, early roll, double entry, and nine kinds of bad route are rejected.
+- SOL or tokens sent to a route's addresses before it opens do not block it.
 - Setup script and bot run end to end on a local validator.
 
-Measured: a roll plus the next entry uses about 158,000 compute units and 730 of 1,232 bytes.
+Added with the rewrite:
+- **Every account of every instruction attacked** (`tests/attacks.test.ts`): wrong owner, missing signer, wrong address, and another account of the same call. 719 attacks; each fails and changes nothing, and the honest call still works afterwards. Nine combinations that cannot move money (for example a different cranker, who only pays the escrow's rent) are listed with the reason and allowed.
+- **Random action sequences on both binaries** (`tests/differential.test.ts`): the same seeded opens, entries, rolls, skips, claims, stops, sweeps, outside deposits, gifts, clock jumps and corrupted calls on two chains. Outcome, events and every account's bytes must match after each step, except where one of the three new checks refuses a call. `npm test` runs 3 sequences; `npm run test:fuzz` runs 2,000.
+
+Measured: a roll plus the next entry uses 121,073 compute units (the Anchor version: 137,726) and 730 of 1,232 bytes.
 
 Deployed on devnet at `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa` (SBPF v3), the same bytes the tests run.
 

@@ -38,7 +38,8 @@ Not done:
 ## Commands
 ```bash
 npm install
-npm test              # 26 tests, about 2 seconds, no Solana tools needed
+npm test              # 38 tests, about 12 seconds, no Solana tools needed
+npm run test:fuzz     # 2,000 random sequences on the old and new binaries, about 45 minutes
 npm run typecheck
 npm run build:program # needs Rust and Solana CLI 3.1.10; builds SBPF v3 into target/deploy with platform tools v1.54
 npm --prefix web install && npm run web:dev   # website at http://localhost:5173

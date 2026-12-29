@@ -98,19 +98,20 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] Program ID and explorer link sent to the owner
 
 ### Step 2: program in Rust without Anchor (devnet roll by Wed 30 Dec, 6 PM IST)
-- [ ] Look up current Pinocchio (0.12+), pinocchio-token, -system and -associated-token-account versions and docs
-- [ ] New program crate with no Anchor dependency: one file per instruction, plus state, errors, events, checks and the Meteora bridge; minimal, explained `unsafe`
-- [ ] Byte-identical interface: 7 instructions, account order, 8-byte discriminators, account data, PDA seeds, error numbers from 6000, event bytes
-- [ ] Hand-written checks: signer, writable, owner, discriminator, length
-- [ ] Exact IDs: System, Token, Associated Token, Memo, Meteora presale program and its authority
-- [ ] Route PDA re-derived from stored owner, id and bump
-- [ ] Route vault is the route's own token account for the right mint
-- [ ] Owner token accounts have the right mint and belong to the route owner
-- [ ] Duplicate writable accounts and unknown status bytes rejected; checked maths throughout
-- [ ] Route address pre-funded with SOL still works; vault created idempotently; borrows released before each CPI; balances re-read after
-- [ ] All 20 existing program tests pass against the new binary (harness change only to map error numbers to names)
+- [x] Look up current Pinocchio (0.12+), pinocchio-token, -system and -associated-token-account versions and docs
+- [x] New program crate with no Anchor dependency: one file per instruction, plus state, errors, events, checks and the Meteora bridge; minimal, explained `unsafe`
+- [x] Byte-identical interface: 7 instructions, account order, 8-byte discriminators, account data, PDA seeds, error numbers from 6000, event bytes
+- [x] Hand-written checks: signer, writable, owner, discriminator, length
+- [x] Exact IDs: System, Token, Associated Token, Memo, Meteora presale program and its authority
+- [x] Route PDA re-derived from stored owner, id and bump
+- [x] Route vault is the route's own token account for the right mint
+- [x] Owner token accounts have the right mint and belong to the route owner
+- [x] Duplicate writable accounts and unknown status bytes rejected; checked maths throughout
+- [x] Route address pre-funded with SOL still works; vault created idempotently; borrows released before each CPI; balances re-read after
+- [x] All 20 existing program tests pass against the new binary (harness change only to map error numbers to names)
 - [ ] Differential test: thousands of random action sequences, old vs new binary; state, balances and failures match
-- [ ] Attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate
+- [x] Attack test for every account of every instruction: wrong owner, missing signer, wrong address, duplicate
+- [x] Escrow hole the attack tests found (also in the deployed Anchor version) fixed and tested
 - [ ] Upgrade the devnet program at the same address
 - [ ] Full devnet demo: Raise A's refund rolls into Raise B; explorer links sent
 - [x] Fallback if not passing by Wed 30 Dec, 6 PM: run the demo on the deployed Anchor program first, then carry on. Done early, Tue 29 Dec 8:32 PM (see log)
@@ -172,4 +173,7 @@ Newest last. Facts only: what ran and what it showed.
   - Final return (sweep of $2,498.675145 to the owner's wallet): https://explorer.solana.com/tx/2m9ZvsrMxcoePip6fMi3w6jL9RR2nkbUKUAjKGZmXnsZwVvR37FxhVsQzdUvrpkYKLh5mRGmnsymGaRLSBvXHipV?cluster=devnet
   - Token claims: https://explorer.solana.com/tx/5xghqSsZcHvMQixEV6hx3r8SCFfmCpBRAxc51dX9y9QQVg5u4b6XgfZiWVxhLNNePC2aqPpp8tF2WNVU3SqmurY6?cluster=devnet and https://explorer.solana.com/tx/tSM4GzaEqdF2jZxYrgRb4ZzfGnFYuYwLpxFWALvkZV2exGWqJ7nN7HkeFbi8rXSB9Q8AqZvro77hW7jV5wxJDoS?cluster=devnet
   - Route `CQrA9pqB4wQDiTTnEr22UXofJfZJXm6QGRz5aN6Em2bq`: leg A settled (in $20,000, back $18,039.215686), leg B settled (in $18,039.215686, back $2,498.675145), vault $0. Raise B's total was $58,039.22 against a $50,000 minimum; without the refund it had $40,000 and would have failed. Test tokens on devnet; the raises were staged by `demo:setup`, not real.
-
+- **8:54 PM. Step 2: Pinocchio rewrite** (commit `195ba96`). Pinocchio 0.12.0, pinocchio-token 0.9.0, pinocchio-system 0.7.1, pinocchio-associated-token-account 0.6.0; no Anchor crate left in `Cargo.lock`. Built SBPF v3 with `npm run build:program` (now `cargo build-sbf ... --tools-version v1.54 --arch v3`): 66,928 bytes against Anchor's 245,704, and the build leaves `target/deploy/overflow-keypair.json` unchanged. All 20 program tests (26 in all) pass on the new binary; only `tests/harness.ts` changed, to map error numbers to names. The deployed Anchor binary is kept as `tests/reference/overflow-anchor.so` to compare against.
+- **About 9:00–9:15 PM.** Comparison test (`tests/differential.test.ts`), 60 sequences, 1,827 transactions on each binary: same outcome, events and account bytes everywhere, apart from DuplicateAccount refusals. It found one other difference: `open_route` with a wrong, empty vault failed inside the runtime on Anchor (MissingAccount) and inside the token program on the new build. The new build now checks the address first and returns 3014, the error a wrong vault that exists already gets (commit `e055902`).
+- **About 9:15 PM. Security hole found, in the deployed Anchor version too.** The attack test (`tests/attacks.test.ts`) showed `enter_leg` accepts any escrow. Meteora's deposit credits whichever escrow it is given, so anyone cranking a route could pass an escrow of their own and buy with the route's money. Reproduced on both binaries in LiteSVM: the stranger's escrow went from $1,000 to $21,000 and the route vault to $0. Not tried on devnet. Fixed in the new build (commit `efd9073`): `enter_leg`, `roll`, `stop` and `claim` require the route's own escrow address (seeds `escrow`, presale, route, 0) and fail with NotAnEscrow (6001). A test runs the theft on both binaries: the old one allows it, the new one refuses it and the honest call then works.
+- **9:22 PM.** Attack test passes on all 7 instructions: 719 attacks refused (244 of them as DuplicateAccount), each leaving every tracked account unchanged; 10 calls from the 9 harmless combinations listed with reasons were allowed. New tests for a route whose address already holds SOL (900,000 lamports is topped up to the 965,625 rent minimum; 1,000,000 is kept) and whose vault already exists with tokens. `npm test`: 38 of 38 in about 12 s. Roll plus enter: 121,073 compute units (Anchor: 137,726). Binary sha256 `015fe71c…`, 68,008 bytes.
