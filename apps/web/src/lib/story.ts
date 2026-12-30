@@ -64,6 +64,8 @@ export function inProgress(view: RouteView, action: NextAction, now: number): { 
 }
 
 /** The headline and the sentence under it: where the money is now, and what happens next. */
+const COUNT = ["no", "one", "two", "three"];
+
 export function headline(view: RouteView, action: NextAction, now: number): { h: string; lead: string } {
   const moving = inProgress(view, action, now);
   if (moving) return moving;
@@ -117,9 +119,17 @@ export function headline(view: RouteView, action: NextAction, now: number): { h:
           : open.length === kept.length
             ? ` ${their} tokens are yours to claim.`
             : ` ${open.map(nameOf).join(" and ")}’s tokens are yours to claim.`;
+      // First what reached founders, then what each kept and what came back.
+      const reached = kept.reduce((sum, l) => sum + keptBy(l), 0n);
+      if (reached === 0n)
+        return {
+          h: `All ${money(home > 0n ? home : route.initialDeposit)} came back to you.`,
+          lead: route.stopped ? "You stopped these picks, so no raise kept any of it." : "No raise kept any of it.",
+        };
+      const back = home > 0n ? ` ${money(home)} came back to you.` : "";
       return {
-        h: home > 0n ? `${money(home)} came back to you.` : `All ${money(route.initialDeposit)} went to founders.`,
-        lead: `${route.stopped ? "You stopped these picks." : "Finished."} ${said ? `${said}.` : "No raise kept any of it."}${tokens}`,
+        h: `${money(reached)} of your ${money(route.initialDeposit)} reached ${COUNT[kept.length] ?? kept.length} ${kept.length === 1 ? "raise" : "raises"}.`,
+        lead: `${route.stopped ? "You stopped these picks. " : ""}${said}.${back}${tokens}`,
       };
     }
   }
