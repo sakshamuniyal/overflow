@@ -12,7 +12,7 @@
  *
  *   COUNT=8 FIRST_MINUTES=20 EVERY_MINUTES=20   # 8 raises, ending 20, 40, ... 160 minutes from now
  *   FAUCET_SOL=0.5                              # setup tops the faucet up to this much devnet SOL
- *   KEEP_OPEN=4 KEEP_EVERY_MINUTES=60           # keep: at least 4 open, closing about an hour apart
+ *   KEEP_OPEN=8 KEEP_EVERY_MINUTES=60           # keep: at least 8 open, closing about an hour apart
  *   DRY_RUN=1                                   # keep: say what it would open, send nothing
  *   KEEP_UNTIL=2027-01-15T23:59:59+05:30        # keep: open nothing after this
  *
@@ -74,7 +74,7 @@ const settings = {
   count: Number(process.env.COUNT ?? 8),
   firstMinutes: Number(process.env.FIRST_MINUTES ?? 20),
   everyMinutes: Number(process.env.EVERY_MINUTES ?? 20),
-  keepOpen: Number(process.env.KEEP_OPEN ?? 4),
+  keepOpen: Number(process.env.KEEP_OPEN ?? 8),
   keepEveryMinutes: Number(process.env.KEEP_EVERY_MINUTES ?? 60),
   dryRun: Boolean(process.env.DRY_RUN),
   /** After this time, keep opens no more raises; the bot still sends what is due. */
