@@ -6,9 +6,11 @@ import { Notice } from "@/components/Notice";
 import { useWallet, WalletButton, WithSigner } from "@/components/wallet";
 import { explorer, SendError, sendWithWallet, type Stage } from "@/lib/chain";
 import { money, when } from "@/lib/format";
-import { reducedMotion } from "@/lib/glass";
 import { fingerprint, type Step, stepsOf } from "@/lib/history";
 import { useChainNow, usePoll } from "@/lib/hooks";
+import { EXAMPLE, EXAMPLE_PICTURE } from "@/lib/example";
+import { cents, reducedMotion } from "@/lib/glass";
+import { HERO_ROLL } from "@/lib/hero";
 import { PicksArt } from "@/lib/picture";
 import { fetchPicks, type RouteView } from "@/lib/picks";
 import {
@@ -52,10 +54,18 @@ export function MyPicks() {
     );
   if (!wallet.account)
     return (
-      <Intro>
-        <p>Connect the wallet you deposited with to see your picks.</p>
-        <WalletButton />
-      </Intro>
+      <>
+        <Intro>
+          <p>Connect the wallet you deposited with to see your picks.</p>
+          <div className="acts">
+            <WalletButton big />
+            <a href="/new" className="link">
+              Rank your raises
+            </a>
+          </div>
+        </Intro>
+        <Example />
+      </>
     );
   if (!routes || now === undefined)
     return (
@@ -105,6 +115,61 @@ export function MyPicks() {
         )
       )}
     </>
+  );
+}
+
+/** Before a wallet is connected: the devnet test run of 29 Dec, drawn as My picks would draw it. */
+function Example() {
+  const svg = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (!svg.current) return;
+    const a = new PicksArt(svg.current, "ex-");
+    a.show(EXAMPLE_PICTURE);
+    const ro = new ResizeObserver(() => a.resize());
+    ro.observe(svg.current);
+    return () => {
+      ro.disconnect();
+      a.dispose();
+    };
+  }, []);
+  const x = EXAMPLE;
+  const described = EXAMPLE_PICTURE.legs
+    .map((l) => l.lines(1, false).map((w) => w.words).join(", "))
+    .concat(EXAMPLE_PICTURE.home.lines(1, false).map((w) => w.words).join(" "))
+    .join(". ");
+  return (
+    <section className="route example" aria-labelledby="example-title">
+      <h2 id="example-title" className="n">
+        An example: {cents(x.reached)} of {cents(x.deposit)} reached two raises
+      </h2>
+      <p className="lead n">
+        This is the test run on devnet on 29 Dec 2026, with test money, not your picks. Once you connect, yours show here the same way.
+      </p>
+      <div className="g">
+        <figure className="art">
+          <svg ref={svg} className="stage" viewBox="0 0 760 640" role="img" aria-label={`${described}.`} />
+        </figure>
+        <div>
+          <ol className="tl n" aria-label="What happened in the test run">
+            <li>
+              <span className="mine">{cents(x.deposit)}</span> went into Raise A, which was {x.timesA} times over its cap.
+            </li>
+            <li>
+              Raise A kept <span className="mine">{cents(x.keptA)}</span>. The other <span className="mine">{cents(x.rolled)}</span> rolled into Raise B.
+            </li>
+            <li>
+              Raise B reached its ${x.minimumB.toLocaleString("en-US")} goal and kept <span className="mine">{cents(x.keptB)}</span>.{" "}
+              <span className="mine">{cents(x.home)}</span> came back.
+            </li>
+          </ol>
+          <p>
+            <a href={HERO_ROLL} className="link">
+              See the roll on Solana Explorer
+            </a>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 

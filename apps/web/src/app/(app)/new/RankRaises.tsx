@@ -280,7 +280,7 @@ function Panel({
       ) : !wallet.account ? (
         <div className="connect">
           <p>Connect a Solana wallet to deposit. Any wallet works on devnet with test money.</p>
-          <WalletButton />
+          <WalletButton big />
         </div>
       ) : wallet.wrongNetwork ? (
         <Notice tone="problem">Your wallet isn&rsquo;t set up for devnet. Switch it to devnet in its settings, then reload this page.</Notice>

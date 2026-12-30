@@ -4,12 +4,11 @@ import { HomeFall } from "@/components/HomeFall";
 import { End, HowItWorks, Progress, Questions, Story, TryIt } from "@/components/Landing";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { HERO_ROLL } from "@/lib/hero";
 import { HOME, pageMetadata } from "@/lib/share";
 
 export const metadata: Metadata = pageMetadata({ ...HOME, path: "/" });
 
-/** The roll in the devnet test run on the Pinocchio build, Tue 29 Dec 2026. */
-const ROLL = "https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet";
 
 export default function Home() {
   return (
@@ -32,7 +31,7 @@ export default function Home() {
               <a href="/raises">See the raises</a>
             </div>
           </div>
-          <HeroPour explorer={ROLL} />
+          <HeroPour explorer={HERO_ROLL} />
         </section>
         <Story />
         <HowItWorks />

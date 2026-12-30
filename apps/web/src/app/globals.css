@@ -1183,11 +1183,15 @@ input[type="range"]:focus-visible {
   min-height: 1.5em;
   margin-top: var(--s2);
 }
-.panel .connect p {
-  margin-bottom: var(--s1);
+/* "Connect a wallet" is the panel's button until a wallet is connected: porcelain on ink, like Deposit, with room above it.
+   Its menu keeps its own ink on white. */
+.panel .connect {
+  margin-top: var(--s5);
 }
-.panel .connect .link,
-.panel .connect button {
+.panel .connect p {
+  margin-bottom: var(--s3);
+}
+.panel .connect .link {
   color: var(--color-porcelain);
 }
 .done h2 {
@@ -1212,6 +1216,18 @@ input[type="range"]:focus-visible {
 }
 .picks-state .acts {
   margin-top: 0;
+}
+/* Before a wallet is connected: the 29 Dec test run, shown as an example, well below the button. */
+.picks .example {
+  margin-top: var(--s6);
+}
+.picks .example h2 {
+  font-size: var(--t2);
+  line-height: 1.2;
+}
+.picks .example .lead {
+  font-size: var(--t1);
+  margin-top: var(--s2);
 }
 .picks .made {
   margin-top: var(--s2);

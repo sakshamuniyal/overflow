@@ -10,6 +10,9 @@
 import { simulate, toDollars } from "@overflow/math";
 import { bead, bowl, cents, clamp, DEEP, drop, fallen, type Line, mix, Pen, pour, rings, smooth, stack, surface, text, textWidth, whole } from "./glass";
 
+/** The roll itself, on Solana Explorer. */
+export const HERO_ROLL = "https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet";
+
 const usd = (n: number) => BigInt(n) * 1_000_000n;
 export const RUN = {
   deposit: usd(20_000),

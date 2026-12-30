@@ -137,7 +137,8 @@ function Disconnect({ wallet, onDone }: { wallet: UiWallet; onDone: () => void }
 }
 
 /** The wallet control in the header: "Connect a wallet", or the connected address. */
-export function WalletButton() {
+/** The header's wallet link; `big` makes it a full button, for the Rank panel and My picks when no wallet is connected. */
+export function WalletButton({ big = false }: { big?: boolean }) {
   const [account, setAccount, allWallets] = useSelectedWalletAccount();
   const ready = useMounted();
   const [open, setOpen] = useState(false);
@@ -164,14 +165,16 @@ export function WalletButton() {
   }, [open]);
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className={big ? "relative wallet-big" : "relative"}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2"
+        className={big ? "btn" : "min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2"}
       >
-        {connected ? (
+        {big && !connected ? (
+          "Connect a wallet"
+        ) : connected ? (
           <span className="tabular">
             <span className="hidden sm:inline">Wallet </span>
             {/* The narrowest phones get the first four characters only, so the bar stays on one line. */}

@@ -6,7 +6,7 @@
 import { Bars } from "./Bars";
 import { Simulator } from "./Simulator";
 import { Steps } from "./Steps";
-import { DISH, DISH_X, dishFrame } from "@/lib/hero";
+import { DISH, DISH_X, dishFrame, HERO_ROLL } from "@/lib/hero";
 import { Pen } from "@/lib/glass";
 
 export function Story() {
@@ -112,7 +112,7 @@ const PROGRESS = [
 
 /** The devnet program and the roll from the test run on Tue 29 Dec. */
 const PROGRAM = "https://explorer.solana.com/address/FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa?cluster=devnet";
-const ROLL = "https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xURaEaVd9nHnbWcV21wPsM3BcjhQLrMBhJbUcndj5jgQcDwFGTYZhLf?cluster=devnet";
+const ROLL = HERO_ROLL;
 
 export function Progress() {
   return (
