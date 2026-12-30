@@ -42,6 +42,7 @@ export async function open({ wallet, width = 1280, height = 1000 } = {}) {
   let id = 0;
   const pending = new Map();
   const problems = [];
+  const listeners = new Map();
   ws.addEventListener("message", (e) => {
     const msg = JSON.parse(e.data);
     if (msg.id && pending.has(msg.id)) {
@@ -50,7 +51,10 @@ export async function open({ wallet, width = 1280, height = 1000 } = {}) {
     } else if (msg.method === "Runtime.exceptionThrown") {
       problems.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
     }
+    for (const listener of listeners.get(msg.method) ?? []) listener(msg.params);
   });
+  /** Calls `listener` with the params of every CDP event named `method`. */
+  const on = (method, listener) => listeners.set(method, [...(listeners.get(method) ?? []), listener]);
   const cdp = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const n = ++id;
@@ -100,7 +104,7 @@ export async function open({ wallet, width = 1280, height = 1000 } = {}) {
       source: `window.__TEST_WALLET_KEY = ${JSON.stringify(wallet.key)};\nwindow.__TEST_WALLET = ${JSON.stringify(options)};\n${walletSource}`,
     });
   }
-  return { cdp, js, until, shot, go, close, problems };
+  return { cdp, on, js, until, shot, go, close, problems };
 }
 
 /** A page expression for the first `selector` whose text starts with `text`. */

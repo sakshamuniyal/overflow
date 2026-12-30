@@ -1,13 +1,13 @@
 /** A backer’s routes with everything My picks shows: each raise, the route’s vault, and claims. */
 import type { Address } from "@solana/kit";
 import { findEscrow, findTokenAccount, LegStatus, type Leg, presale, presaleTimes, type Route } from "@overflow/client";
-import { fetchRaises, fetchRoutesOf, rpc, tokenBalance, type RaiseView } from "./chain";
+import { fetchRoutesOf, learnRaiseNumbers, raiseNumber, rpc, tokenBalance } from "./chain";
 
 export interface LegView {
   index: number;
   leg: Leg;
-  /** The test raise’s numbered view, if it is one of ours. */
-  raise: RaiseView | undefined;
+  /** The test raise’s number, if it is one of ours and has been read. */
+  number: number | undefined;
   presale: presale.Presale;
   /** Tokens already claimed from this raise; undefined if the route never had an escrow there. */
   claimed: bigint | undefined;
@@ -22,15 +22,14 @@ export interface RouteView {
 }
 
 export async function fetchPicks(owner: Address): Promise<RouteView[]> {
-  const [routes, raises] = await Promise.all([fetchRoutesOf(owner), fetchRaises().catch(() => [] as RaiseView[])]);
+  const routes = await fetchRoutesOf(owner);
   if (routes.length === 0) return [];
-  const byAddress = new Map(raises.map((r) => [r.address, r]));
 
   const legAddresses = routes.flatMap(({ route }) => route.legs.slice(0, route.legCount).map((l) => l.presale));
   const unique = [...new Set(legAddresses)];
-  const presales = new Map(
-    (await presale.fetchAllPresale(rpc, unique, { commitment: "confirmed" })).map((a) => [a.address, a.data])
-  );
+  // The raises list is read only for a name not yet known.
+  const [accounts] = await Promise.all([presale.fetchAllPresale(rpc, unique, { commitment: "confirmed" }), learnRaiseNumbers(unique)]);
+  const presales = new Map(accounts.map((a) => [a.address, a.data]));
 
   return Promise.all(
     routes.map(async ({ address, route }) => {
@@ -50,7 +49,7 @@ export async function fetchPicks(owner: Address): Promise<RouteView[]> {
           return {
             index,
             leg,
-            raise: byAddress.get(leg.presale),
+            number: raiseNumber(leg.presale),
             presale: presales.get(leg.presale)!,
             claimed: escrow.exists ? escrow.data.totalClaimedToken : undefined,
           };

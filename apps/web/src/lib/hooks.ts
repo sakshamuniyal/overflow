@@ -26,15 +26,21 @@ export function useChainNow(): number | undefined {
 
 export interface Polled<T> {
   data: T | undefined;
-  /** Set when the last read failed; `data` keeps the last good value. */
+  /** Set once several reads in a row have failed; `data` keeps the last good value. */
   error: unknown;
   refresh: () => void;
 }
 
-/** Reads `load` now and every `ms`, and again on `refresh()`. The timed reads pause while the tab is hidden. */
+/** Public devnet refuses a request now and then when it is busy. The page says
+ * it is not answering only after this many failed reads in a row. */
+const FAILURES_BEFORE_ERROR = 3;
+
+/** Reads `load` now and every `ms`, and again on `refresh()`. The timed reads pause while the tab is hidden,
+ * and wait while the last read is still going. */
 export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key: string): Polled<T> {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<unknown>();
+  const [failures, setFailures] = useState(0);
   const [round, setRound] = useState(0);
   const latest = useRef(load);
   latest.current = load;
@@ -42,22 +48,34 @@ export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key
   useEffect(() => {
     setData(undefined);
     setError(undefined);
+    setFailures(0);
   }, [key]);
 
   useEffect(() => {
     const run = latest.current;
     if (!run) return;
     let live = true;
+    let reading = false;
     const read = (force = false) => {
-      if (document.hidden && !force) return;
-      run().then(
-        (d) => {
-          if (!live) return;
-          setData(d);
-          setError(undefined);
-        },
-        (e) => live && setError(e ?? new Error("failed"))
-      );
+      if ((document.hidden || reading) && !force) return;
+      reading = true;
+      run()
+        .then(
+          (d) => {
+            if (!live) return;
+            setData(d);
+            setError(undefined);
+            setFailures(0);
+          },
+          (e) => {
+            if (!live) return;
+            setError(e ?? new Error("failed"));
+            setFailures((n) => n + 1);
+          }
+        )
+        .finally(() => {
+          reading = false;
+        });
     };
     // The first read, and the one after refresh(), happen even in a hidden tab:
     // a wallet's window may cover the page just as a transaction lands.
@@ -73,5 +91,5 @@ export function usePoll<T>(load: (() => Promise<T>) | undefined, ms: number, key
   }, [key, ms, round]);
 
   const refresh = useCallback(() => setRound((r) => r + 1), []);
-  return { data, error, refresh };
+  return { data, error: failures >= FAILURES_BEFORE_ERROR ? error : undefined, refresh };
 }

@@ -11,7 +11,35 @@ import { useChainNow, usePoll } from "@/lib/hooks";
 import { fetchPicks, keptBy, type LegView, type RouteView, timesOf } from "@/lib/picks";
 
 const ORDINAL = ["First", "Second", "Third"];
-const nameOf = (l: LegView | undefined) => (l ? (l.raise ? `Raise ${l.raise.number}` : `the raise at ${shortAddress(l.leg.presale)}`) : "");
+const nameOf = (l: LegView | undefined) => (l ? (l.number ? `Raise ${l.number}` : `the raise at ${shortAddress(l.leg.presale)}`) : "");
+/** The same, starting a sentence. */
+const nameAtStart = (l: LegView | undefined) => {
+  const name = nameOf(l);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+/** The bots send a step within seconds of it falling due. For its first minute the page says what is happening, instead of offering a button. */
+const BOTS_SECONDS = 60;
+function inProgress(view: RouteView, action: NextAction, now: number): string | undefined {
+  const { legs, route } = view;
+  const recent = (t: bigint | number) => now - Number(t) < BOTS_SECONDS;
+  const soon = "This usually takes a few seconds.";
+  switch (action.kind) {
+    case "rollInto":
+      return recent(legs[action.leg].presale.presaleEndTime) ? `Moving your refund into ${nameOf(legs[action.next])}. ${soon}` : undefined;
+    case "roll":
+      return recent(legs[action.leg].presale.presaleEndTime) ? `Collecting your refund from ${nameOf(legs[action.leg])}. ${soon}` : undefined;
+    case "enter":
+      return recent(legs[action.leg].presale.presaleStartTime) ? `Putting your money into ${nameOf(legs[action.leg])}. ${soon}` : undefined;
+    case "sweep": {
+      if (route.stopped) return undefined;
+      const lastClose = Math.max(...legs.map((l) => Number(l.presale.presaleEndTime)).filter((t) => t <= now));
+      return recent(lastClose) ? `Sending your money back to you. ${soon}` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
 
 export function MyPicks() {
   const wallet = useWallet();
@@ -69,6 +97,7 @@ export function MyPicks() {
 function RouteCard({ view, now, signer, onChange }: { view: RouteView; now: number; signer?: TransactionModifyingSigner; onChange: () => void }) {
   const { route, legs, vault } = view;
   const action = nextAction(route, timesOf(view), vault, Math.floor(now));
+  const moving = inProgress(view, action, now);
   const finished = route.stopped || route.current >= route.legCount;
   const kept = legs.reduce((sum, l) => sum + keptBy(l), 0n);
 
@@ -77,18 +106,14 @@ function RouteCard({ view, now, signer, onChange }: { view: RouteView; now: numb
       <h2 id={`route-${view.address}`} className="text-title">
         <span className="tabular text-amber-deep">{money(route.initialDeposit)}</span> deposited {when(Number(route.createdAt))}
       </h2>
-      <p className="mt-3 max-w-[58ch] tabular">{whatNext(view, action, now, kept)}</p>
+      <p className="mt-3 max-w-[58ch] tabular" aria-live="polite">
+        {moving ?? whatNext(view, action, now, kept)}
+      </p>
 
       <ol className="mt-6">
         {legs.map((l) => (
           <li key={l.index} className="grid grid-cols-[74px_1fr] gap-x-5 py-4">
-            <MiniBowl
-              offered={l.presale.totalDeposit}
-              cap={l.presale.presaleMaximumCap}
-              minimum={l.presale.presaleMinimumCap}
-              yours={l.leg.status === LegStatus.Active || l.leg.status === LegStatus.Settled ? l.leg.deposited : 0n}
-              label=""
-            />
+            <LegBowl l={l} />
             <div>
               <h3 className="flex flex-wrap items-baseline gap-x-4">
                 <span className="font-[620]">
@@ -125,7 +150,7 @@ function RouteCard({ view, now, signer, onChange }: { view: RouteView; now: numb
       )}
 
       <div className="mt-6 grid gap-y-5">
-        {signer && action.kind !== "wait" && action.kind !== "done" && (
+        {signer && !moving && action.kind !== "wait" && action.kind !== "done" && (
           <div>
             <p className="max-w-[58ch] text-slate">
               Anyone can do this step, not only you, and the Overflow bot does it while it runs. Doing it here costs a small network fee in test SOL.
@@ -164,26 +189,42 @@ function whatNext(view: RouteView, action: NextAction, now: number, kept: bigint
   switch (action.kind) {
     case "wait":
       if (here?.leg.status === LegStatus.Active)
-        return `${nameOf(here)} holds ${money(here.leg.deposited)} of your money and closes in ${duration(action.until - now)}. Then what it can’t take moves ${next ? `into ${nameOf(next)}` : "back to you"}.`;
-      return `${nameOf(here)} opens in ${duration(action.until - now)}. Your money goes in then.`;
+        return `${nameAtStart(here)} holds ${money(here.leg.deposited)} of your money and closes in ${duration(action.until - now)}. Then what it can’t take moves ${next ? `into ${nameOf(next)}` : "back to you"}.`;
+      return `${nameAtStart(here)} opens in ${duration(action.until - now)}. Your money goes in then.`;
     case "enter":
-      return `${nameOf(legs[action.leg])} is open and ${money(vault)} of your money is ready to go in.`;
+      return `${nameAtStart(legs[action.leg])} is open and ${money(vault)} of your money is ready to go in.`;
     case "rollInto":
-      return `${nameOf(legs[action.leg])} has closed. What it couldn’t take is ready to move into ${nameOf(legs[action.next])}.`;
+      return `${nameAtStart(legs[action.leg])} has closed. What it couldn’t take is ready to move into ${nameOf(legs[action.next])}.`;
     case "roll":
-      return `${nameOf(legs[action.leg])} has closed. What it couldn’t take is ready to collect.`;
+      return `${nameAtStart(legs[action.leg])} has closed. What it couldn’t take is ready to collect.`;
     case "skip":
-      return `${nameOf(legs[action.leg])} closed before your money could reach it, so it gets skipped.`;
+      return `${nameAtStart(legs[action.leg])} closed before your money could reach it, so it gets skipped.`;
     case "sweep":
       return route.stopped
         ? `You stopped these picks. ${money(vault)} is ready to come back to you.`
         : `Your picks are finished. ${money(vault)} is ready to come back to you.`;
     case "done": {
       const home = route.initialDeposit - kept;
-      const parts = legs.filter((l) => keptBy(l) > 0n).map((l) => `${nameOf(l)} kept ${money(keptBy(l))}`);
+      const parts = legs.filter((l) => keptBy(l) > 0n).map((l, i) => `${i === 0 ? nameAtStart(l) : nameOf(l)} kept ${money(keptBy(l))}`);
       return `Finished. ${parts.length ? `${parts.join(", ")}, and ` : ""}${money(home)} came back to you.`;
     }
   }
+}
+
+/** A pick's raise. Once it has settled, it holds only what it kept, and the backer's part is what it kept of theirs. */
+function LegBowl({ l }: { l: LegView }) {
+  const cap = l.presale.presaleMaximumCap;
+  const offered = l.presale.totalDeposit;
+  const settled = l.leg.status === LegStatus.Settled;
+  return (
+    <MiniBowl
+      offered={settled && offered > cap ? cap : offered}
+      cap={cap}
+      minimum={l.presale.presaleMinimumCap}
+      yours={settled ? keptBy(l) : l.leg.status === LegStatus.Active ? l.leg.deposited : 0n}
+      label=""
+    />
+  );
 }
 
 function legLine(view: RouteView, l: LegView): string {

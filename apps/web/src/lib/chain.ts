@@ -17,12 +17,14 @@ import {
   getBase64Encoder,
   getSignatureFromTransaction,
   type Instruction,
+  isSolanaError,
   pipe,
   type RpcTransport,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
   type Signature,
+  SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
   type TransactionModifyingSigner,
 } from "@solana/kit";
 import { fetchSysvarClock } from "@solana/sysvars";
@@ -52,7 +54,30 @@ const withTimeout = (<TResponse>(config: Parameters<RpcTransport>[0]) => {
   const signal = config.signal && "any" in AbortSignal ? AbortSignal.any([config.signal, timeout]) : (config.signal ?? timeout);
   return http<TResponse>({ ...config, signal });
 }) as RpcTransport;
-export const rpc = createSolanaRpcFromTransport(withTimeout);
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Public devnet answers 429 when it is busy, and asks for about 10 seconds.
+ * A refused request waits and tries again, longer each time, before the page
+ * hears about it. (Browsers cannot read Retry-After across origins.) */
+const BUSY_WAITS_MS = [1_500, 4_000, 10_000];
+const isBusy = (e: unknown) => isSolanaError(e, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR) && e.context.statusCode === 429;
+const retryAfterMs = (e: unknown) => {
+  if (!isSolanaError(e, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)) return undefined;
+  const seconds = Number(e.context.headers?.get?.("retry-after"));
+  return seconds > 0 ? Math.min(seconds, 15) * 1_000 : undefined;
+};
+const patient = (async <TResponse>(config: Parameters<RpcTransport>[0]) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await withTimeout<TResponse>(config);
+    } catch (e) {
+      if (!isBusy(e) || attempt >= BUSY_WAITS_MS.length || config.signal?.aborted) throw e;
+      await sleep(retryAfterMs(e) ?? BUSY_WAITS_MS[attempt] * (0.8 + Math.random() * 0.4));
+    }
+  }
+}) as RpcTransport;
+export const rpc = createSolanaRpcFromTransport(patient);
 
 const cluster = RPC_URL.includes("devnet") ? "?cluster=devnet" : `?cluster=custom&customUrl=${encodeURIComponent(RPC_URL)}`;
 export const explorer = {
@@ -61,7 +86,6 @@ export const explorer = {
 };
 
 const READ = "confirmed" as const;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const base58 = (address: Address) => getBase58Decoder().decode(getAddressEncoder().encode(address)) as Base58EncodedBytes;
 
 /** The time programs see, as an offset from this computer’s clock, which can be off. */
@@ -119,10 +143,54 @@ export async function fetchRaises(): Promise<RaiseView[]> {
   );
   const accounts = lists.flat();
   const decoder = presale.getPresaleDecoder();
-  return accounts
+  const views = accounts
     .map(({ pubkey, account }) => ({ address: pubkey, data: decoder.decode(getBase64Encoder().encode(account.data[0])) }))
     .sort((a, b) => Number(a.data.createdAt - b.data.createdAt) || a.address.localeCompare(b.address))
     .map(({ address, data }, i) => toView(address, data, i + 1));
+  remember(views);
+  return views;
+}
+
+/** Raise numbers never change, so every page remembers them once read, here and
+ * on later visits, and a failed read never loses a name. */
+const NUMBERS_KEY = `overflow:raise-numbers:${RAISE_CREATORS.join(",")}`;
+let numbers: Map<Address, number> | undefined;
+let numbersReadAt = 0;
+
+function knownNumbers(): Map<Address, number> {
+  if (!numbers) {
+    numbers = new Map();
+    try {
+      const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(NUMBERS_KEY);
+      for (const [address, n] of Object.entries(saved ? (JSON.parse(saved) as Record<string, unknown>) : {}))
+        if (Number.isInteger(n) && (n as number) > 0) numbers.set(address as Address, n as number);
+    } catch {
+      // Storage switched off or unreadable: remember for this visit only.
+    }
+  }
+  return numbers;
+}
+
+function remember(views: RaiseView[]) {
+  const known = knownNumbers();
+  for (const r of views) known.set(r.address, r.number);
+  numbersReadAt = Date.now();
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(NUMBERS_KEY, JSON.stringify(Object.fromEntries(known)));
+  } catch {
+    // As above.
+  }
+}
+
+/** A test raise's number, if it has been read. */
+export const raiseNumber = (address: Address) => knownNumbers().get(address);
+
+/** Reads the raises list only when one of these raises has no number yet, and
+ * then at most once a minute: a raise someone else made never has one. */
+export async function learnRaiseNumbers(addresses: Address[]): Promise<void> {
+  const known = knownNumbers();
+  if (addresses.every((a) => known.has(a)) || Date.now() - numbersReadAt < 60_000) return;
+  await fetchRaises().catch(() => {});
 }
 
 /** The routes a wallet owns, newest first. */
