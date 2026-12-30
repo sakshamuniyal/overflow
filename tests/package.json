@@ -1,0 +1,28 @@
+{
+  "name": "@overflow/tests",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Overflow's program tests on LiteSVM, against Meteora's real presale program.",
+  "scripts": {
+    "test": "tsx --test *.test.ts",
+    "test:fuzz": "FUZZ_SEQUENCES=2000 tsx --test differential.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.31.1",
+    "@meteora-ag/presale": "0.1.1",
+    "@overflow/client": "workspace:*",
+    "@overflow/math": "workspace:*",
+    "@solana/kit": "8.7.0",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "bn.js": "5.2.5",
+    "litesvm": "1.6.6"
+  },
+  "devDependencies": {
+    "@types/bn.js": "5.2.0",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

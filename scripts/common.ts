@@ -2,7 +2,6 @@ import { Program } from "@coral-xyz/anchor";
 import {
   Connection,
   Keypair,
-  PublicKey,
   Signer,
   Transaction,
   TransactionInstruction,
@@ -10,7 +9,6 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PresaleTimes } from "../client";
 import presaleIdl from "../fixtures/presale.idl.json";
 
 export const RPC_URL = process.env.RPC_URL ?? "https://api.devnet.solana.com";
@@ -43,13 +41,4 @@ export const explorer = (signature: string) =>
 export async function chainNow(): Promise<number> {
   const slot = await connection.getSlot();
   return (await connection.getBlockTime(slot)) ?? Math.floor(Date.now() / 1000);
-}
-
-export async function presaleTimes(addresses: PublicKey[]): Promise<PresaleTimes[]> {
-  const accounts: any[] = await (presaleProgram.account as any).presale.fetchMultiple(addresses);
-  return accounts.map((p) => ({
-    start: p.presaleStartTime.toNumber(),
-    end: p.presaleEndTime.toNumber(),
-    buyerMinimum: p.presaleRegistries[0].buyerMinimumDepositCap,
-  }));
 }

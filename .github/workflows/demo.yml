@@ -2,10 +2,11 @@ name: Demo on devnet
 
 # Keeps the demo going without anyone's laptop. Every 10 minutes it sends any
 # step that is due (rolls, entries, claims, sweeps) and keeps test raises open,
-# usually one closing within the hour. Devnet and test money only.
+# about one closing every 30 minutes. Devnet and test money only.
 #
-# GitHub runs schedules only from the default branch, so this file is on main,
-# but it runs the code on the rebuild branch.
+# It runs the code on main. cron-job.org starts it every 10 minutes through
+# workflow_dispatch, because GitHub's own schedule starts runs late or skips
+# them; the schedule below stays as a backup.
 #
 # Secrets: DEMO_WALLET_KEY (the demo wallet, 2sJy…9ja, which makes the raises
 # and pays the fees; it has no power over the program) and FAUCET_KEY (mints
@@ -34,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: rebuild
+          ref: main
           persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

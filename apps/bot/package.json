@@ -1,0 +1,25 @@
+{
+  "name": "@overflow/bot",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Rolls Overflow routes on as raises close. Anyone can run it.",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "showcase": "tsx src/showcase.ts",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@overflow/client": "workspace:*",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.19.0",
+    "@solana/kit": "8.7.0",
+    "@solana/sysvars": "8.7.0",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

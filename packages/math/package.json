@@ -1,0 +1,10 @@
+{
+  "name": "@overflow/math",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Exact bigint refund maths for Overflow.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

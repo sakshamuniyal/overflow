@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/overflow.json`.
  */
 export type Overflow = {
-  "address": "Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR",
+  "address": "FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa",
   "metadata": {
     "name": "overflow",
     "version": "0.1.0",
@@ -572,6 +572,11 @@ export type Overflow = {
       "code": 6019,
       "name": "outsideBuyerLimits",
       "msg": "Balance is outside this raise's per-buyer limits"
+    },
+    {
+      "code": 6020,
+      "name": "duplicateAccount",
+      "msg": "The same account was passed twice, and one of the two is written to"
     }
   ],
   "types": [

@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["client", "tests", "scripts"]
+  "include": ["scripts"]
 }

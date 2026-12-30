@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { outcomeOf, parseDollars, refundOf, simulate, type Raise } from "../web/src/math";
+import { outcomeOf, parseDollars, refundOf, simulate, type Raise } from "@overflow/math";
 
 type Settle = (mine: number, others: number, room: number, min: number) => { ok: boolean; back: number };
 
@@ -29,7 +29,7 @@ const raise = (cap: string, minimum: string, others: string): Raise => ({
 const A = raise("100,000", "50,000", "1,000,000");
 const B = raise("50,000", "50,000", "40,000");
 
-describe("simulator maths (web/src/math.ts)", () => {
+describe("refund maths (packages/math)", () => {
   it("matches the refunds taken from the real program, to the last digit", () => {
     assert.equal(refundOf(A, $("20,000")), $("18,039.215686"));
     assert.equal(refundOf(B, $("18,039.215686")), $("2,498.675145"));

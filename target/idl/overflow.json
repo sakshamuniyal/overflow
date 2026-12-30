@@ -1,5 +1,5 @@
 {
-  "address": "Hn7xaY2bKiMzbULEvqwcJLwaDwtH4JfQQfkMSkBsygiR",
+  "address": "FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa",
   "metadata": {
     "name": "overflow",
     "version": "0.1.0",
@@ -566,6 +566,11 @@
       "code": 6019,
       "name": "OutsideBuyerLimits",
       "msg": "Balance is outside this raise's per-buyer limits"
+    },
+    {
+      "code": 6020,
+      "name": "DuplicateAccount",
+      "msg": "The same account was passed twice, and one of the two is written to"
     }
   ],
   "types": [

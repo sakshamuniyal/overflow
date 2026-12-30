@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rebuild]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Program lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # No `cargo fmt --check` until after the hackathon: formatting would
+      # change the deployed bytes (see docs/PROGRAM.md, After the hackathon).
+      - name: Clippy, warnings are errors
+        run: cargo clippy -p overflow --all-targets --locked -- -D warnings
+      # The tests load target/deploy/overflow.so. This checks it is still the
+      # build on devnet. After an upgrade, put the new hash here.
+      - name: The tested program is the one on devnet
+        run: echo "015fe71cfef1164a61f1c290aa50bb98e3213aa73ecdf91ae757ff7e142840cc  target/deploy/overflow.so" | sha256sum --check
+
+  test:
+    name: Tests, typecheck, web build
+    runs-on: ubuntu-latest
+    outputs:
+      browser: ${{ steps.wallet.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Program and package tests (LiteSVM, against Meteora's real presale program)
+        run: pnpm test
+      - name: The same tests against Meteora's live build (dumped from devnet; mainnet runs the same code)
+        run: pnpm test:live
+      - name: Bot and keeper tests
+        run: pnpm --filter @overflow/bot test
+      - run: pnpm typecheck
+      - name: Web build
+        run: pnpm --filter @overflow/web build
+      - name: Is there a test wallet for the browser test?
+        id: wallet
+        env:
+          KEY: ${{ secrets.E2E_WALLET_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "browser=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Browser test skipped::Add a throwaway devnet key as the E2E_WALLET_KEY secret to run it."
+          fi
+
+  browser:
+    name: Browser test of the full route (devnet)
+    needs: test
+    # Spends test money on devnet, so never for pull requests from forks.
+    if: needs.test.outputs.browser == 'yes' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # One wallet, so one run at a time.
+    concurrency:
+      group: browser-devnet
+      cancel-in-progress: false
+    env:
+      CHROMIUM: google-chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @overflow/web build
+      - name: Start the site
+        env:
+          # Optional: lets "Get test money" top the wallet up.
+          FAUCET_KEY: ${{ secrets.FAUCET_KEY }}
+        run: |
+          pnpm --filter @overflow/web start > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000 > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/next.log"
+          exit 1
+      - name: Write the test wallet's key to a file
+        env:
+          KEY: ${{ secrets.E2E_WALLET_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$KEY" > "$RUNNER_TEMP/e2e-wallet.json"
+      - name: Every state (no wallet, wrong network, too much, refused, network down)
+        env:
+          E2E_WALLET: ${{ runner.temp }}/e2e-wallet.json
+        run: node apps/web/e2e/states.mjs
+      # Needs a raise on devnet that closes more than a minute from now:
+      # pnpm --filter @overflow/bot showcase raises
+      - name: Full route (connect, test money, pick, deposit with one signature, My picks)
+        env:
+          E2E_WALLET: ${{ runner.temp }}/e2e-wallet.json
+          SHOTS: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$SHOTS"
+          node apps/web/e2e/full-route.mjs
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/e2e-wallet.json"
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,14 +1,22 @@
-import { BN } from "@coral-xyz/anchor";
+import { LegStatus, nextAction, type PresaleTimes, type RouteProgress } from "@overflow/client";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { nextAction, PresaleTimes } from "../client";
 
-const raise = (start: number, end: number): PresaleTimes => ({ start, end, buyerMinimum: new BN(10) });
+const raise = (start: number, end: number): PresaleTimes => ({ start, end, buyerMinimum: 10n });
 const raises = [raise(0, 100), raise(50, 200)];
-const route = (current: number, statuses: string[], stopped = false) =>
-  ({ current, legCount: 2, stopped, legs: statuses.map((s) => ({ status: { [s]: {} } })) }) as any;
-const act = (r: any, balance: number, now: number, list = raises) =>
-  nextAction(r, list, new BN(balance), now);
+const statusOf: Record<string, LegStatus> = {
+  pending: LegStatus.Pending,
+  active: LegStatus.Active,
+  settled: LegStatus.Settled,
+  withdrawn: LegStatus.Withdrawn,
+};
+const route = (current: number, statuses: string[], stopped = false): RouteProgress => ({
+  current,
+  legCount: 2,
+  stopped,
+  legs: statuses.map((s) => ({ status: statusOf[s] })),
+});
+const act = (r: RouteProgress, balance: number, now: number, list = raises) => nextAction(r, list, BigInt(balance), now);
 
 describe("what the bot does next", () => {
   it("enters an open raise and waits for one that has not started", () => {
