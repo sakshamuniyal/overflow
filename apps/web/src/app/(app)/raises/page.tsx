@@ -25,7 +25,10 @@ export default function RaisesPage() {
           We made them for this demo. They run on Meteora&rsquo;s real presale program, but the money in them is test money, and the
           other backers are made up. Nothing here is a real project or a real sale.
         </p>
-        <p>The bowl holds each raise&rsquo;s cap. The grey is what everyone else has offered.</p>
+        <p>
+          The bowl holds each raise&rsquo;s cap. The grey is what everyone else has offered. A raise offered more than its cap domes over the rim and
+          spills, more the further over it is.
+        </p>
       </aside>
     </div>
   );

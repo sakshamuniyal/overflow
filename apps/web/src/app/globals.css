@@ -1228,6 +1228,7 @@ input[type="range"]:focus-visible {
 .picks .example h2 {
   font-size: var(--t2);
   line-height: 1.2;
+  text-wrap: balance;
 }
 .picks .example .lead {
   font-size: var(--t1);
