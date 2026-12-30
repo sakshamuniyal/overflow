@@ -95,7 +95,7 @@ The bot also reads `POLL_MS` (default 5000), `HEALTH_PORT` (default 8787; 0 turn
 - Funds may only ever reach a ranked raise or the route owner. Any new instruction needs a test that tries to send them elsewhere.
 - Reuse `nextAction()` from `@overflow/client` in the bot and the web pages. Do not write a second copy of that logic.
 - Keep to the roadmap's cut list. Suggest extras, do not build them.
-- **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. `docs/DESIGN.md` wins over anything else: flat, no gradients, no drop shadows, no parallax.
+- **Website design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. `docs/DESIGN.md` and the prototype it names win over anything else: depth, soft tinted shadows, light on glass and liquid, slight parallax and scroll-tied motion are allowed; neon, glows, stock icons, rows of identical cards and all-caps labels are not.
 
 ## Gotchas already hit
 - **Program ID:** `FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa`. Its keypair is not in the repo: `target/deploy/overflow-keypair.json` is git-ignored and backed up at `~/.config/solana/overflow-program-FdEXnuVodfSsAgWngomA6EEwts3ZUtGVpitcfRZNqpaa.json`. Upgrades need it and the deploy wallet (the upgrade authority). Do not delete it: if it is missing, `cargo build-sbf` writes a new random one, which is a different address.
