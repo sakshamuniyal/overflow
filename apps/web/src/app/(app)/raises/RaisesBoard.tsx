@@ -4,7 +4,7 @@
  * every other raise as a list. Each one can be picked and opens on Solana
  * Explorer. A bowl holds the raise's cap; its grey is what others offered.
  */
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Notice } from "@/components/Notice";
 import { animate, bowl, reducedMotion, Spring } from "@/lib/glass";
 import { explorer, fetchRaises, type RaiseView } from "@/lib/chain";
@@ -45,11 +45,12 @@ export function RaisesBoard() {
       {error ? <Unreachable onRetry={refresh} stale /> : null}
       {near.length > 0 ? (
         <section aria-label="Closing soonest" className="near">
+          {/* Each bowl, then its own caption: on a phone they stack in this order; wide, each takes its own row and column. */}
           {near.map((r, i) => (
-            <Cup key={r.address} r={r} i={i} />
-          ))}
-          {near.map((r, i) => (
-            <Caption key={r.address} r={r} i={i} now={now} />
+            <Fragment key={r.address}>
+              <Cup r={r} i={i} />
+              <Caption r={r} i={i} now={now} />
+            </Fragment>
           ))}
         </section>
       ) : (
@@ -102,7 +103,7 @@ function Cup({ r, i }: { r: RaiseView; i: number }) {
     });
   };
   return (
-    <div className={`cup${i ? "" : " big"}`} style={{ gridRow: 1, gridColumn: i + 1, paddingBottom: i * 17 }} onPointerEnter={sway} aria-hidden="true">
+    <div className={`cup${i ? "" : " big"}`} data-cup={r.address} style={{ gridRow: 1, gridColumn: i + 1, paddingBottom: i * 17 }} onPointerEnter={sway} aria-hidden="true">
       <svg ref={svg} viewBox="0 0 420 262" dangerouslySetInnerHTML={{ __html: cupArt(r) }} />
     </div>
   );
@@ -118,7 +119,7 @@ function Caption({ r, i, now }: { r: RaiseView; i: number; now: number }) {
     </a>
   );
   return (
-    <div className={`cap${i ? "" : " big"}`} style={{ gridRow: 2, gridColumn: i + 1 }}>
+    <div className={`cap${i ? "" : " big"}`} data-cap={r.address} style={{ gridRow: 2, gridColumn: i + 1 }}>
       {i === 0 ? (
         <>
           <h2>{raiseName(r)}</h2>

@@ -985,20 +985,27 @@ input[type="range"]:focus-visible {
     width: 5px;
     margin-left: -2.5px;
   }
+  /* One column: each bowl, then its own caption right under it. */
   .near {
-    grid-template-columns: 42fr 58fr;
-    gap: var(--s4) var(--s3);
+    grid-template-columns: 1fr;
+    gap: 0;
   }
   .near .cup,
   .near .cap {
     grid-row: auto !important;
     grid-column: auto !important;
-    align-self: center;
     padding: 0 !important;
   }
-  .near .cup.big,
-  .near .cap.big {
-    grid-column: 1 / -1 !important;
+  .near .cup {
+    width: 56%;
+    margin-top: var(--s5);
+  }
+  .near .cup.big {
+    width: 100%;
+    margin-top: 0;
+  }
+  .near .cap {
+    padding-top: var(--s2) !important;
   }
   .later li {
     grid-template-columns: 1fr auto;
