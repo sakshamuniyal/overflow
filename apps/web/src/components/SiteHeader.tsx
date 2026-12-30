@@ -1,3 +1,4 @@
+import { Menu } from "./Menu";
 import { NavLinks } from "./NavLinks";
 
 /** The logo from marketing/: a raise, and its overflow pouring into the next. */
@@ -11,8 +12,12 @@ function Logo() {
   );
 }
 
-/** `actions` sits in the bar: the wallet control on the app pages. */
-export function SiteHeader({ actions }: { actions?: React.ReactNode }) {
+/**
+ * `actions` sits in the bar on wide screens: the wallet control on the app
+ * pages. On 900 px and under the bar is the logo, "Devnet" and the menu, and
+ * `menu` is the wallet control inside it.
+ */
+export function SiteHeader({ actions, menu }: { actions?: React.ReactNode; menu?: React.ReactNode }) {
   return (
     <header className="site-header">
       <a href="#main" className="skip">
@@ -25,7 +30,9 @@ export function SiteHeader({ actions }: { actions?: React.ReactNode }) {
         </a>
         <NavLinks />
         <span className="net">Devnet, test money only</span>
+        <span className="net-short">Devnet</span>
         {actions && <div className="actions">{actions}</div>}
+        <Menu wallet={menu} />
       </div>
     </header>
   );

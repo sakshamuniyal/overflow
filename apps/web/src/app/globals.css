@@ -232,9 +232,113 @@
 .nav .links a[aria-current]::after {
   transform: scaleX(1);
 }
-.net {
+.net,
+.net-short {
   font-size: var(--t0);
   color: var(--color-slate);
+}
+/* The menu is for 900 px and under. */
+.net-short,
+.menu {
+  display: none;
+}
+.menu-button {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* Two lines that turn into a cross. */
+.menu-button span {
+  position: absolute;
+  left: 12px;
+  width: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-ink);
+  transition: transform 0.3s var(--out);
+}
+.menu-button span:first-child {
+  top: 19px;
+}
+.menu-button span:last-child {
+  top: 27px;
+}
+.menu-button[aria-expanded="true"] span:first-child {
+  transform: translateY(4px) rotate(45deg);
+}
+.menu-button[aria-expanded="true"] span:last-child {
+  transform: translateY(-4px) rotate(-45deg);
+}
+/* Catches a tap outside the menu, so it closes without also pressing what is under it. */
+.menu-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.menu-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  padding: var(--s1) 0 var(--s4);
+  background: var(--color-white);
+  box-shadow: var(--lift);
+  animation: menu-in 0.25s var(--out);
+}
+.menu-panel[hidden] {
+  display: none;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.menu-panel nav {
+  display: grid;
+}
+.menu-panel nav a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  font-size: var(--t2);
+  font-weight: 350;
+  text-decoration: none;
+}
+.menu-panel nav a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.menu-wallet {
+  margin-top: var(--s3);
+}
+.menu-panel .wallet-full .btn {
+  width: 100%;
+}
+.menu-panel .wallet-menu {
+  position: static;
+  width: auto;
+  box-shadow: 0 0 0 1px rgba(26, 33, 30, 0.12);
+}
+.menu-panel p.soft {
+  margin-top: var(--s3);
+  font-size: var(--t0);
+}
+html[data-menu="open"] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+html[data-menu="open"] .site-header {
+  z-index: 30;
 }
 .skip {
   position: absolute;
@@ -926,6 +1030,7 @@ input[type="range"]:focus-visible {
   .w {
     width: calc(100% - 42px);
   }
+  /* One row: the logo, "Devnet" and the menu. The links, the long devnet line and the wallet are in the menu. */
   .nav {
     gap: 0 var(--s3);
     flex-wrap: wrap;
@@ -934,25 +1039,35 @@ input[type="range"]:focus-visible {
   .nav .brand {
     order: -3;
   }
-  .net {
-    order: -2;
-  }
+  .nav .net,
   .nav .actions {
+    display: none;
+  }
+  .nav .net-short {
+    display: inline;
     order: -2;
   }
+  html[data-js="on"] .menu {
+    display: block;
+    order: -1;
+  }
+  html[data-js="on"] .nav {
+    flex-wrap: nowrap;
+    gap: 0 var(--s2);
+  }
+  /* Without JavaScript there is no menu: the links show on a row of their own. */
   .nav::after {
     content: "";
     order: -1;
     flex-basis: 100%;
   }
-  .nav.has-actions .net {
-    order: 2;
-    flex-basis: 100%;
-    padding-bottom: var(--s1);
-  }
   .nav .links {
     gap: var(--s3);
     flex-wrap: wrap;
+  }
+  html[data-js="on"] .nav::after,
+  html[data-js="on"] .nav .links {
+    display: none;
   }
   .hero,
   .sim,

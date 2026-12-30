@@ -6,7 +6,7 @@ import { WalletButton, WalletProvider } from "@/components/wallet";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <WalletProvider>
-      <SiteHeader actions={<WalletButton />} />
+      <SiteHeader actions={<WalletButton />} menu={<WalletButton full />} />
       <main id="main">{children}</main>
       <SiteFooter />
     </WalletProvider>

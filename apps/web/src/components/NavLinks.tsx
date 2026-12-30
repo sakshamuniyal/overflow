@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
+export const LINKS = [
   { href: "/raises", label: "Raises" },
   { href: "/new", label: "Rank your raises" },
   { href: "/route", label: "My picks" },

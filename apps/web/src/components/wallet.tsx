@@ -136,9 +136,13 @@ function Disconnect({ wallet, onDone }: { wallet: UiWallet; onDone: () => void }
   );
 }
 
-/** The wallet control in the header: "Connect a wallet", or the connected address. */
-/** The header's wallet link; `big` makes it a full button, for the Rank panel and My picks when no wallet is connected. */
-export function WalletButton({ big = false }: { big?: boolean }) {
+/**
+ * The header's wallet link: "Connect a wallet", or the connected address.
+ * `big` makes it a full button, for the Rank panel and My picks when no wallet
+ * is connected. `full` is the menu's on phones: a button as wide as the menu,
+ * with the whole short address, and its list of wallets opens inside the menu.
+ */
+export function WalletButton({ big = false, full = false }: { big?: boolean; full?: boolean }) {
   const [account, setAccount, allWallets] = useSelectedWalletAccount();
   const ready = useMounted();
   const [open, setOpen] = useState(false);
@@ -165,15 +169,19 @@ export function WalletButton({ big = false }: { big?: boolean }) {
   }, [open]);
 
   return (
-    <div ref={box} className={big ? "relative wallet-big" : "relative"}>
+    <div ref={box} className={full ? "relative wallet-big wallet-full" : big ? "relative wallet-big" : "relative"}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={big ? "btn" : "min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2"}
+        className={big || full ? "btn" : "min-h-11 py-2.5 text-body underline decoration-1 underline-offset-[0.24em] hover:decoration-2"}
       >
-        {big && !connected ? (
+        {(big || full) && !connected ? (
           "Connect a wallet"
+        ) : connected && full ? (
+          <span className="tabular">
+            Wallet {connected.address.slice(0, 4)}…{connected.address.slice(-4)}
+          </span>
         ) : connected ? (
           <span className="tabular">
             <span className="hidden sm:inline">Wallet </span>
