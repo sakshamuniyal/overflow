@@ -79,7 +79,8 @@ function Unreachable({ onRetry, stale = false }: { onRetry: () => void; stale?: 
 }
 
 const fillOf = (r: RaiseView) => Math.min(1, Number(r.offered) / Number(r.cap));
-const cupArt = (r: RaiseView, tip = 0) => bowl({ x: 210, y: 38, r: 203, o: fillOf(r), tip });
+/** Over its cap, the bowl domes and spills: `over` is how many times its cap it has been offered. */
+const cupArt = (r: RaiseView, tip = 0) => bowl({ x: 210, y: 38, r: 203, o: fillOf(r), over: Number(r.offered) / Number(r.cap), tip });
 
 /** A bowl that sways when the pointer comes to it, then settles. */
 function Cup({ r, i }: { r: RaiseView; i: number }) {

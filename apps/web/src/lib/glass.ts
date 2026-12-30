@@ -97,10 +97,15 @@ export interface BowlSpec {
   op?: number;
   /** The raise's minimum, as a share of its cap: a small mark on the outside of the wall. */
   min?: number;
+  /** How many times its cap a raise has been offered. Above 1, a full bowl domes over its rim and spills. */
+  over?: number;
 }
 
+/** How far over its cap a raise is, from 0 (just over) to 1 (ten times over or more). */
+export const overBy = (over: number) => (over > 1 ? clamp(Math.log(over) / Math.log(10)) : 0);
+
 /** A glass bowl seen from slightly above, with its liquid, its shadow and the light on it. */
-export function bowl({ x, y, r, o = 0, m = 0, dark = false, tip = 0, rip = "", op = 1, min = 0 }: BowlSpec): string {
+export function bowl({ x, y, r, o = 0, m = 0, dark = false, tip = 0, rip = "", op = 1, min = 0, over = 0 }: BowlSpec): string {
   const R = r * 0.95;
   const top = clamp(o + m);
   const level = (f: number): [number, number] => {
@@ -138,9 +143,40 @@ export function bowl({ x, y, r, o = 0, m = 0, dark = false, tip = 0, rip = "", o
   }
   out += svg`<path d="M${x - r} ${y}A${r} ${r} 0 0 0 ${x + r} ${y}" fill="none" stroke="${edge}" stroke-width="${Math.max(1.3, r * 0.011)}"/>`;
   out += svg`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * K}" fill="none" stroke="${edge}" stroke-width="${Math.max(1.1, r * 0.009)}"/>`;
-  out += svg`<path d="M${x - r} ${y}A${r} ${r * K} 0 0 0 ${x + r} ${y}" fill="none" stroke="#fff" stroke-width="${Math.max(1.2, r * 0.012)}" opacity=".85"/>`;
+  const front = svg`<path d="M${x - r} ${y}A${r} ${r * K} 0 0 0 ${x + r} ${y}" fill="none" stroke="#fff" stroke-width="${Math.max(1.2, r * 0.012)}" opacity=".85"/>`;
+  const brim = over > 1 && top >= 0.999 ? overBy(over) : -1;
+  if (brim >= 0) {
+    // Offered more than it can take: the liquid stands domed above the rim, in front of the glass behind it.
+    // Small bowls (the rows on Rank your raises) get a taller dome, so it still shows.
+    const d = r * (r < 80 ? 0.17 + 0.2 * brim : 0.12 + 0.16 * brim);
+    const lw = Math.max(1, r * 0.008);
+    out += svg`<g transform="rotate(${tip} ${x} ${ys})"><path d="M${x - ws} ${ys}A${ws} ${d} 0 0 1 ${x + ws} ${ys}A${ws} ${ws * K} 0 0 1 ${x - ws} ${ys}Z" fill="url(#g-dm)"/>`;
+    out += svg`<path d="M${x - ws} ${ys}A${ws} ${d} 0 0 1 ${x + ws} ${ys}" fill="none" stroke="${edge}" stroke-opacity=".5" stroke-width="${Math.max(1, r * 0.009)}"/>`;
+    out += svg`<path d="M${x - ws * 0.97} ${ys - d * 0.06}A${ws * 0.97} ${d * 0.94} 0 0 1 ${x + ws * 0.97} ${ys - d * 0.06}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${lw}"/>`;
+    out += svg`<path d="M${x - ws * 0.72} ${ys - d * 0.66}A${ws} ${d} 0 0 1 ${x - ws * 0.16} ${ys - d * 0.98}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="${lw * 2.4}" stroke-linecap="round"/></g>`;
+    out += svg`<path d="M${x - r} ${y}A${r} ${r * K} 0 0 0 ${x + r} ${y}" fill="none" stroke="${edge}" stroke-width="${Math.max(1.1, r * 0.009)}"/>`;
+  }
+  out += front;
   out += shine(2.86, 2.3, 0.86, r * 0.05, dark ? 0.3 : 0.6) + shine(2.2, 2.08, 0.86, r * 0.045, dark ? 0.2 : 0.45) + shine(0.62, 0.36, 0.9, r * 0.022, dark ? 0.22 : 0.5);
+  if (brim >= 0) out += spill(x, y, r, ys, ws, brim);
   return out + "</g>";
+}
+
+/**
+ * What a raise over its cap can't hold, running over the right lip and down
+ * the outside, in grey: the further over, the wider and longer the spill.
+ */
+function spill(x: number, y: number, r: number, ys: number, ws: number, s: number): string {
+  const w = Math.max(3.5, r * (0.06 + 0.05 * s));
+  const a = x + r + 0.5;
+  const b = a + w;
+  const yb = y + r * (0.3 + 0.5 * s);
+  let out = svg`<path d="M${x + ws - w * 1.8} ${ys}C${x + r - w * 0.9} ${y - w * 0.45} ${x + r + w * 0.1} ${y - w * 0.8} ${x + r + w * 0.6} ${y - w * 0.7}C${b} ${y - w * 0.55} ${b} ${y - w * 0.1} ${b} ${y + w * 0.6}H${a}C${a} ${y + w * 0.25} ${x + r - w * 0.2} ${y + w * 0.1} ${x + ws - w * 0.6} ${ys + w * 0.2}Z" fill="url(#g-pws)"/>`;
+  out += svg`<path d="M${a} ${y + w * 0.2}H${b}V${yb}Q${(a + b) / 2} ${yb + w * 0.95} ${a} ${yb}Z" fill="url(#g-sp)"/>`;
+  out += svg`<path d="M${a + w * 0.3} ${y + w * 0.5}V${yb - w * 0.2}" stroke="#fff" stroke-opacity=".55" stroke-width="${Math.max(0.8, w * 0.16)}" stroke-linecap="round"/>`;
+  // A drop falling free below the spill, on bowls big enough for it to read as one.
+  if (s > 0.4 && r >= 80) out += svg`<ellipse cx="${(a + b) / 2}" cy="${yb + w * 2.4}" rx="${w * 0.42}" ry="${w * 0.52}" fill="url(#g-sp)"/>`;
+  return out;
 }
 
 /** Ripples spreading from where a stream lands. `t` is seconds; `energy` fades them out once the pour has settled. */

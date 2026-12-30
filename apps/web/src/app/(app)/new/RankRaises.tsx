@@ -158,7 +158,7 @@ function Row({
   onToggle: () => void;
 }) {
   const chosen = index >= 0;
-  const art = useMemo(() => bowl({ x: 56, y: 12, r: 50, o: Math.min(1, Number(r.offered) / Number(r.cap)) }), [r.offered, r.cap]);
+  const art = useMemo(() => bowl({ x: 56, y: 12, r: 50, o: Math.min(1, Number(r.offered) / Number(r.cap)), over: Number(r.offered) / Number(r.cap) }), [r.offered, r.cap]);
   return (
     <label className={`opt${chosen ? " on" : ""}${clash ? " off" : ""}`}>
       <input type="checkbox" checked={chosen} disabled={clash} onChange={onToggle} />

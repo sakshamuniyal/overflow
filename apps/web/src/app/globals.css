@@ -586,6 +586,8 @@ input[type="range"]:focus-visible {
 .near .cup svg {
   width: 100%;
   height: auto;
+  /* A raise over its cap domes above the rim and spills past the lip. */
+  overflow: visible;
 }
 .cap {
   padding-top: var(--s3);
@@ -691,6 +693,7 @@ input[type="range"]:focus-visible {
 }
 .opt svg {
   width: 100%;
+  overflow: visible;
 }
 .opt b {
   font-weight: 620;
