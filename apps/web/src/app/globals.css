@@ -617,10 +617,14 @@ input[type="range"]:focus-visible {
 }
 .later li {
   display: grid;
-  grid-template-columns: 150px 110px 1fr auto;
+  /* The first column fits "Thu 31 Dec, 12:00 AM" on one line. */
+  grid-template-columns: 13.5em 110px 1fr auto;
   gap: var(--s1) var(--s3);
   align-items: baseline;
   padding: var(--s2) 0;
+}
+.later .when-col {
+  white-space: nowrap;
 }
 .later .acts {
   margin: 0;

@@ -8,7 +8,7 @@ import { Fragment, useEffect, useRef } from "react";
 import { Notice } from "@/components/Notice";
 import { animate, bowl, reducedMotion, Spring } from "@/lib/glass";
 import { explorer, fetchRaises, type RaiseView } from "@/lib/chain";
-import { clock, countdown, when } from "@/lib/format";
+import { clock, countdown } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
 import { brief, noneOpen, phaseOf, raiseName, standing, type Phase } from "@/lib/raises";
 
@@ -157,7 +157,7 @@ function List({ title, raises, phase, now }: { title: string; raises: RaiseView[
       <ul className="later n">
         {raises.map((r) => (
           <li key={r.address}>
-            <span className="when-col">{timing(r, phase, now)}</span>
+            <span className="when-col">{timing(r, phase)}</span>
             <b className="strong">{raiseName(r)}</b>
             <span className="soft st">{phase === "closed" ? standing(r, phase) : brief(r, phase)}</span>
             <span className="acts">
@@ -173,8 +173,7 @@ function List({ title, raises, phase, now }: { title: string; raises: RaiseView[
   );
 }
 
-function timing(r: RaiseView, phase: Phase, now: number): string {
-  if (phase === "upcoming") return `Opens ${clock(r.start)}`;
-  if (phase === "open") return clock(r.end);
-  return `Closed ${when(r.end)}`;
+/** The time that matters under each heading: when it closes or closed, or when it opens. The heading says which. */
+function timing(r: RaiseView, phase: Phase): string {
+  return clock(phase === "upcoming" ? r.start : r.end);
 }

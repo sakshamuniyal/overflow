@@ -23,10 +23,11 @@ export function standing(r: RaiseView, phase: Phase): string {
   const cap = money(r.cap, { short: true });
   const minimum = money(r.minimum, { short: true });
   if (phase === "closed") {
-    if (r.offered < r.minimum) return `Closed with ${offered}, short of its ${minimum} minimum, so every deposit came back.`;
+    // Shown under the "Closed" heading, so it doesn't say "closed" again.
+    if (r.offered < r.minimum) return `${offered} offered, short of its ${minimum} minimum, so every deposit came back.`;
     if (r.offered > r.cap)
-      return `Closed with ${offered} for a ${cap} cap, so it kept ${keepsOfEachDollar(r)} cents of each dollar and sent the rest back.`;
-    return `Closed with ${offered}, within its cap, so it kept every deposit.`;
+      return `${offered} offered for a ${cap} cap, so it kept ${keepsOfEachDollar(r)} cents of each dollar and sent the rest back.`;
+    return `${offered} offered, within its cap, so it kept every deposit.`;
   }
   if (r.offered > r.cap)
     return `${offered} offered for a ${cap} cap, ${times(r.offered, r.cap)} times over. If it closed now, it would keep ${keepsOfEachDollar(r)} cents of each dollar and send the rest back.`;
