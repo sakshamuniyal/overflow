@@ -108,9 +108,18 @@ export function headline(view: RouteView, action: NextAction, now: number): { h:
       const kept = legs.filter((l) => keptBy(l) > 0n);
       const parts = kept.map((l, i) => `${i === 0 ? nameAtStart(l) : nameOf(l)} kept ${money(keptBy(l))}`);
       const said = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+      const open = kept.filter((l) => !(l.claimed !== undefined && l.claimed > 0n));
+      const their = kept.length === 1 ? "Its" : "Their";
+      const tokens = !kept.length
+        ? ""
+        : open.length === 0
+          ? ` ${their} tokens are in your wallet.`
+          : open.length === kept.length
+            ? ` ${their} tokens are yours to claim.`
+            : ` ${open.map(nameOf).join(" and ")}’s tokens are yours to claim.`;
       return {
         h: home > 0n ? `${money(home)} came back to you.` : `All ${money(route.initialDeposit)} went to founders.`,
-        lead: `${route.stopped ? "You stopped these picks." : "Finished."} ${said ? `${said}.` : "No raise kept any of it."}${kept.length ? " Their tokens are yours to claim." : ""}`,
+        lead: `${route.stopped ? "You stopped these picks." : "Finished."} ${said ? `${said}.` : "No raise kept any of it."}${tokens}`,
       };
     }
   }
@@ -323,7 +332,7 @@ export function timeline(view: RouteView, steps: Step[] | undefined, now: number
         out.push({
           key: `close${i}`,
           state: "done",
-          time: roll ? stamp(roll.time) : clock(closesAt(l)),
+          time: stamp(closesAt(l)),
           text: [`${name} closed and kept `, { mine: money(keptBy(l)) }],
           // The same transaction moves the refund on; its link goes there.
           tx: l.leg.refunded > 0n && targetOf(view, i) < legs.length ? undefined : roll?.signature,
@@ -335,7 +344,7 @@ export function timeline(view: RouteView, steps: Step[] | undefined, now: number
         out.push({
           key: `close${i}`,
           state: "done",
-          time: roll ? stamp(roll.time) : clock(closesAt(l)),
+          time: stamp(closesAt(l)),
           text: [`${name} missed its goal, so it kept none of your money`],
           tx: targetOf(view, i) < legs.length ? undefined : roll?.signature,
         });

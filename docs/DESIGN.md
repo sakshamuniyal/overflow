@@ -42,3 +42,12 @@ One module draws every bowl and stream: `apps/web/src/lib/glass.ts`, ported from
 - **My picks.** The headline says where the money is now; the bowls show it; a timeline lists every step with its transaction. The roll plays when the page sees a real roll happen, and can be played again.
 
 On phones the falling stream runs in the right margin and never crosses text or controls.
+
+## Checked, 30 Dec 2026
+In headless Chromium against the dev server, every page at 320, 390, 768, 1024 and 1440 px, with and without a wallet:
+- No sideways scroll. No text under 14 px; drawing labels have a floor of 14.5 CSS px, and on a phone the second bowl's label moves right of its bowl, with the bowls smaller, when it would not fit at that size on the left.
+- Every text colour against what is behind it is at least 4.5:1.
+- Tabbing reaches every control with a visible outline, the amount field included.
+- On the home page the falling stream crossed no text and no control at any width, sampled every 150 px of scroll.
+- Reduced motion: every drawing shows its settled state and nothing changes at rest. Without JavaScript, the home page keeps its text and figures; Raises, Rank your raises and My picks say they need JavaScript to read devnet.
+- Speed, at 390 px with the CPU slowed 4 times: the hero pour ran at 56 fps; scrolling the home page at 60 fps; script per animation frame, hero and My picks roll alike, about 3 ms (95th percentile 6.5 ms, most 16.5 ms). Not measured on a real phone.

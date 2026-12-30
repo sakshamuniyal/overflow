@@ -281,9 +281,11 @@ function AmountHelp({
         : amount === 0n
           ? "Enter more than $0."
           : funds && amount > funds.dollars
-            ? canTopUp
-              ? `You have ${money(funds.dollars)} in test dollars. Enter less, or get more test money.`
-              : `You have ${money(funds.dollars)} in test dollars, and test money only tops a wallet up to ${money(TOP_UP)}. Enter less.`
+            ? funds.dollars === 0n
+              ? "This wallet has no test dollars yet. Get some to deposit."
+              : canTopUp
+                ? `You have ${money(funds.dollars)} in test dollars. Enter less, or get more test money.`
+                : `You have ${money(funds.dollars)} in test dollars, and test money only tops a wallet up to ${money(TOP_UP)}. Enter less.`
             : first && amount < first.buyerMinimum
               ? `${raiseName(first)} takes at least ${money(first.buyerMinimum)} from one backer.`
               : undefined;
