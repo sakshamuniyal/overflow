@@ -106,6 +106,10 @@ try {
     console.log(`  ${await page.until("the test money", "[...document.querySelectorAll('#amount-help p')].find((p) => p.textContent.startsWith('Sent '))?.textContent", 60_000)}`);
     await page.until("the message to go", "!document.querySelector('#amount-help [role=alert]')", 45_000);
     check(true, "the message went once the wallet held enough");
+    await page.until("the new balance", "document.querySelector('#amount-help')?.textContent.includes('Your wallet has $20,000.00')", 45_000);
+    await sleep(3_000);
+    const stays = "[...document.querySelectorAll('#amount-help p')].some((p) => p.textContent.startsWith('Sent ') && p.querySelector('a')?.textContent === 'See it on Solana Explorer')";
+    check(await page.js(stays), "the Sent line and its explorer link stay after the balance updates");
     await page.js(typeInto("#amount-input", "25,000"));
     const over = await page.until("the message over $20,000", "document.querySelector('#amount-help [role=alert]')?.textContent", 15_000);
     console.log(`  ${over}`);

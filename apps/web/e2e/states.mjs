@@ -55,7 +55,8 @@ await check("more than the wallet holds", { key }, async (page) => {
   await page.until("the balance", "document.querySelector('#amount-help')?.textContent.includes('Your wallet has')");
   await page.js("document.querySelector('main input[type=checkbox]:not(:checked)')?.click()");
   await page.js(typeInto("#amount-input", "9,999,999"));
-  await page.until("the too-much line", "document.querySelector('#amount-help').innerText.includes('Enter less, or get more test money')");
+  // Under $20,000 the wallet is offered test money; at $20,000 or more it is told test money stops there.
+  await page.until("the too-much line", "/Enter less(, or get more test money)?\\./.test(document.querySelector('#amount-help [role=alert]')?.innerText ?? '')");
   const disabled = await page.js(`${byText("main button", "Deposit")}.disabled`);
   if (!disabled) throw new Error("The deposit button should be off.");
   await page.shot("state-no-funds");
@@ -78,7 +79,8 @@ await check("devnet out of reach", undefined, async ({ cdp, go, until, shot }) =
   await cdp("Network.enable");
   await cdp("Network.setBlockedURLs", { urls: ["*api.devnet.solana.com*", "*solana.com*"] });
   await go("/raises");
-  await until("the unreachable line", "document.querySelector('main').innerText.includes(\"can’t be reached right now\")", 30_000);
+  // The page says so after three failed reads in a row, 15 seconds apart.
+  await until("the unreachable line", "document.querySelector('main').innerText.includes(\"can’t be reached right now\")", 45_000);
   await shot("state-network-down");
 });
 
