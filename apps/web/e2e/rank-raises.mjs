@@ -1,6 +1,7 @@
 // Rank your raises: ticking a raise never moves the rows below it (at 1280,
-// 390 and 320 px), and "Get test money" sits under the message whenever the
-// amount is more than the wallet holds.
+// 390 and 320 px); on phones a bar after a pick jumps to the panel below the
+// rows; and "Get test money" sits under the message whenever the amount is
+// more than the wallet holds.
 //
 //   BASE_URL=http://localhost:3000 node apps/web/e2e/rank-raises.mjs
 //   E2E_WALLET=/path/to/key.json ...   also checks test money: the wallet must hold less than $20,000,
@@ -79,6 +80,31 @@ try {
       }
     }
     for (const [what, now] of after) check(now === before, `${what}: all ${count} rows stay where they were`);
+
+    // On phones the panel is below the rows: after a pick, a bar at the bottom jumps to it.
+    const bar = "(() => { const b = document.querySelector('.jump .btn'); return b && getComputedStyle(b.parentElement).display !== 'none' ? b.textContent : ''; })()";
+    check((await page.js(bar)) === "", "no bar before a pick");
+    await page.js(tick(0));
+    await page.js(tick(2));
+    await sleep(500);
+    if (width < 500) {
+      check((await page.js(bar)) === "2 picked. See where your money goes", `after two picks the bar says "2 picked. See where your money goes"`);
+      const box = JSON.parse(await page.js("JSON.stringify(document.querySelector('.jump').getBoundingClientRect())"));
+      check(box.bottom <= 844 && box.top > 844 - 120, "it sits at the bottom of the screen");
+      await page.js("document.querySelector('.jump .btn').click()");
+      await sleep(1500);
+      const top = await page.js("Math.round(document.querySelector('#panel').getBoundingClientRect().top)");
+      check(top >= 0 && top < 100, `it jumps to the panel (panel top at ${top} px)`);
+      check((await page.js(bar)) === "", "and hides while the panel is on screen");
+      await page.js("scrollTo({ top: 0, behavior: 'instant' })");
+      // Headless Chrome is slow to report what is on screen, so this waits up to 5 seconds.
+      check(Boolean(await page.until("the bar again", bar, 5_000).catch(() => "")), "it comes back once the panel is off screen");
+    } else check((await page.js(bar)) === "", "no bar on a wide screen, where the panel is beside the rows");
+    await page.js(tick(0));
+    await page.js(tick(2));
+    await sleep(400);
+    check((await page.js(bar)) === "", "no bar once nothing is picked");
+
     const wide = await page.js("document.documentElement.scrollWidth");
     check(wide <= width, `no sideways scroll (${wide} px)`);
     check(page.problems.length === 0, "no page errors");

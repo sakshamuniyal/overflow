@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { TestMoneyButton, TestMoneyNote, useTestMoney, type TestMoney } from "@/components/TestMoney";
 import { useWallet, WalletButton, WithSigner } from "@/components/wallet";
-import { bowl } from "@/lib/glass";
+import { bowl, reducedMotion } from "@/lib/glass";
 import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage as SendStage, testDollarsOf } from "@/lib/chain";
 import { amountText, clock, duration, money } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
@@ -44,6 +44,7 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
   const [refused, setRefused] = useState<Address>();
   const [typed, setTyped] = useState("20,000");
   const [result, setResult] = useState<{ signature: string; amount: bigint; first: string }>();
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const pick = new URLSearchParams(window.location.search).get("pick");
@@ -124,6 +125,7 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
         )}
       </div>
       <Panel
+        box={panel}
         picks={picks}
         typed={typed}
         onTyped={setTyped}
@@ -136,6 +138,41 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
           rereadFunds();
         }}
       />
+      {!result && <JumpBar count={picks.length} panel={panel} />}
+    </div>
+  );
+}
+
+/**
+ * On phones the panel sits below the rows. Once a raise is picked, a bar at the
+ * bottom of the screen says so and jumps to the panel; it hides while the panel
+ * is on screen, and on wide screens, where the panel stays beside the rows.
+ */
+function JumpBar({ count, panel }: { count: number; panel: React.RefObject<HTMLDivElement | null> }) {
+  const [panelShown, setPanelShown] = useState(true);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    // The bar's own height is left out: the panel counts as shown once it clears the bar.
+    const seen = new IntersectionObserver(([e]) => setPanelShown(e.isIntersecting), { rootMargin: "0px 0px -96px 0px" });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [panel]);
+  if (count === 0 || panelShown) return null;
+  return (
+    <div className="jump">
+      <button
+        type="button"
+        className="btn"
+        onClick={() => {
+          const el = panel.current;
+          if (!el) return;
+          el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+          el.focus({ preventScroll: true });
+        }}
+      >
+        {count} picked. See where your money goes
+      </button>
     </div>
   );
 }
@@ -193,6 +230,7 @@ function Row({
 }
 
 function Panel({
+  box,
   picks,
   typed,
   onTyped,
@@ -202,6 +240,7 @@ function Panel({
   done,
   onDone,
 }: {
+  box: React.RefObject<HTMLDivElement | null>;
   picks: RaiseView[];
   typed: string;
   onTyped: (t: string) => void;
@@ -213,7 +252,7 @@ function Panel({
 }) {
   const wallet = useWallet();
   return (
-    <div className="panel dark">
+    <div ref={box} id="panel" tabIndex={-1} className="panel dark">
       <label htmlFor="amount-input" className="soft">
         Your deposit, in test dollars
       </label>

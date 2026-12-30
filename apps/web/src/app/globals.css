@@ -1132,6 +1132,42 @@ input[type="range"]:focus-visible {
   box-shadow: var(--lift), 0 0 0 1px rgba(26, 33, 30, 0.08);
 }
 
+/* Rank your raises on phones: after a pick, a bar at the bottom jumps to the panel below the rows. */
+.jump {
+  display: none;
+}
+@media (max-width: 900px) {
+  .jump {
+    display: block;
+    position: fixed;
+    left: 21px;
+    right: 21px;
+    bottom: max(var(--s2), env(safe-area-inset-bottom));
+    z-index: 15;
+    animation: jump-in 0.35s var(--spring);
+  }
+  .jump .btn {
+    width: 100%;
+    min-height: 62px;
+    padding: 0 var(--s3);
+    font-size: var(--t1);
+    box-shadow: 0 21px 34px -13px rgba(26, 33, 30, 0.55);
+  }
+}
+@keyframes jump-in {
+  from {
+    transform: translateY(calc(100% + var(--s3)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jump {
+    animation: none;
+  }
+}
+.panel {
+  scroll-margin-top: var(--s3);
+}
+
 /* Rank your raises, more */
 .swap,
 .opt small.swap {
