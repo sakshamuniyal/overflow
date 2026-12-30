@@ -45,7 +45,7 @@ export function noneOpen(raises: RaiseView[], now: number): string {
   const next = raises.filter((r) => phaseOf(r, now) === "upcoming").sort((a, b) => a.start - b.start)[0];
   return next
     ? `No raise is open right now. The next one, ${raiseName(next)}, opens ${when(next.start)}, in ${duration(next.start - now)}.`
-    : "No raise is open right now, and none is waiting to open. New test raises open automatically about once an hour, so check back soon.";
+    : "No raise is open right now, and none is waiting to open. New test raises open automatically every 30 minutes or so, so check back soon.";
 }
 
 /** A shorter standing, for the smaller bowls and the list. */
