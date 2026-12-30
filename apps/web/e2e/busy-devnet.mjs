@@ -53,7 +53,8 @@ async function openPicks() {
 }
 
 const text = "document.querySelector('main')?.innerText ?? ''";
-const headings = `JSON.stringify([...document.querySelectorAll('[data-route] h3 span:first-child')].map((s) => s.textContent))`;
+// Each pick's name, as the page lists it for screen readers.
+const headings = `JSON.stringify([...document.querySelectorAll('[data-route] [data-leg-name]')].map((s) => s.textContent))`;
 
 let failed = false;
 const check = (ok, what) => {
@@ -79,7 +80,7 @@ try {
   await page.until("the picks", "document.querySelectorAll('[data-route]').length > 0", 45_000);
   await page.until("the names", `JSON.parse(${headings}).every((h) => /Raise \\d+$/.test(h))`, 30_000);
   const names = JSON.parse(await page.js(headings));
-  console.log(`  ${names.length} picks: ${[...new Set(names.map((h) => h.split(": ")[1]))].join(", ")}`);
+  console.log(`  ${names.length} picks: ${[...new Set(names)].join(", ")}`);
   const before = { ...counts };
   await sleep(40_000);
   check(counts.raisesList - before.raisesList === 0, `no raises-list reads in 40 s of polling (${counts.raisesList} in all, the first read)`);
@@ -118,7 +119,8 @@ try {
   ({ page, counts, setRefuse } = await openPicks());
   setRefuse(({ raisesList }) => raisesList);
   await page.until("the picks", "document.querySelectorAll('[data-route]').length > 0", 60_000);
-  const lines = JSON.parse(await page.js(`JSON.stringify([...document.querySelectorAll('[data-route] > p')].map((p) => p.textContent))`));
+  // The headline and the sentence under it, for each set of picks.
+  const lines = JSON.parse(await page.js(`JSON.stringify([...document.querySelectorAll('[data-route] [data-said]')].map((p) => p.textContent))`));
   const nameless = lines.filter((l) => /raise at/i.test(l));
   console.log(`  ${nameless[0] ?? "(no line names a raise)"}`);
   check(nameless.length > 0 && nameless.every((l) => !/(^|\. )the raise at/.test(l)), 'a sentence starts "The raise at…", with a capital');

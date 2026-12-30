@@ -10,10 +10,11 @@ export const metadata: Metadata = pageMetadata({
 
 export default function RoutePage() {
   return (
-    <div className="max-w-[52rem]">
-      <h1 className="text-section">My picks</h1>
-      <p className="mt-5 max-w-[50ch] text-body md:text-lead">Where your money is now, and what happens next.</p>
+    <div className="w picks">
       <MyPicks />
+      <noscript>
+        <p className="notice soft">My picks reads your wallet&rsquo;s picks from devnet, which needs JavaScript. Every step is also on Solana Explorer.</p>
+      </noscript>
     </div>
   );
 }
