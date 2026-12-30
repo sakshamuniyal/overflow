@@ -185,7 +185,7 @@ export function WalletButton() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-72 bg-porcelain py-2 outline outline-1 outline-ink">
+        <div className="wallet-menu">
           {connected ? (
             <>
               <p className="px-5 py-2 text-caption text-slate">

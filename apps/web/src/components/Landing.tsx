@@ -1,104 +1,70 @@
 /**
  * Everything on the home page below the hero: why it matters, how it works,
- * the simulator, honest progress and questions. Words follow the "Safe to
- * say" list in docs/PITCH.md.
+ * the simulator, honest progress, questions and the closing bowl. Words follow
+ * the "Safe to say" list in docs/PITCH.md.
  */
+import { Bars } from "./Bars";
 import { Simulator } from "./Simulator";
-
-const wrap = "mx-auto w-[min(1240px,100%-48px)]";
-const link = "underline decoration-1 underline-offset-[0.24em] hover:decoration-2";
+import { Steps } from "./Steps";
+import { DISH, DISH_X, dishFrame } from "@/lib/hero";
+import { Pen } from "@/lib/glass";
 
 export function Story() {
-  const lines = Array.from({ length: 79 }, (_, i) => i);
   return (
-    <section id="why" aria-labelledby="why-title" className={`${wrap} pt-24 md:pt-36`}>
-      <h2 id="why-title" className="max-w-[20ch] text-section">
-        One raise in November sent about $7.8&nbsp;million home.
-      </h2>
-      <div
-        role="img"
-        aria-label="79 lines of $100,000 each. One thick line is the money that was accepted."
-        className="mt-12 flex h-28 items-stretch justify-between md:mt-16 md:h-40"
-      >
-        {lines.map((i) => (
-          <span key={i} className={i === 0 ? "w-1 bg-ink" : "w-px bg-slate/70"} />
-        ))}
-      </div>
-      <p className="mt-4 text-caption text-slate">Each line is $100,000. The thick one got in.</p>
-      <div className="mt-12 grid gap-x-12 gap-y-6 md:grid-cols-3">
-        <p className="max-w-[40ch]">
-          The raise had room for $100,000. Backers offered{" "}
-          <a className={link} href="https://x.com/MetaDAOProject/status/2119867936429191262">
-            $7.9 million
-          </a>
-          . The rest went back to people who had just said they wanted to fund a startup.
-        </p>
-        <p className="max-w-[40ch]">
-          A month later, another raise on the same platform had room for $50,000 and drew{" "}
-          <a className={link} href="https://x.com/MetaDAOProject/status/2131469564172964226">
-            $52,198
-          </a>
-          . Nothing connects the two.
-        </p>
-        <p className="max-w-[40ch]">
-          Across 23 raises there since April 2025,{" "}
-          <a className={link} href="https://x.com/raisoor/status/2128454709614952800">
-            one person&rsquo;s tally
-          </a>{" "}
-          has $624.7 million offered and $45.4 million accepted. They ran on MetaDAO, which has no connection to
-          Overflow.
-        </p>
+    <section id="why" aria-labelledby="why-title" className="dark band">
+      <div className="w">
+        <div className="in">
+          <h2 id="why-title">One raise in November sent about $7.8&nbsp;million home.</h2>
+          <Bars />
+          <p className="soft">Each line is $100,000. The thick one got in.</p>
+          <div className="three">
+            <p>
+              The raise had room for $100,000. Backers offered{" "}
+              <a href="https://x.com/MetaDAOProject/status/2119867936429191262">$7.9 million</a>. The rest went back to people who
+              had just said they wanted to fund a startup.
+            </p>
+            <p>
+              A month later, another raise on the same platform had room for $50,000 and drew{" "}
+              <a href="https://x.com/MetaDAOProject/status/2131469564172964226">$52,198</a>. Nothing connects the two.
+            </p>
+            <p>
+              Across 23 raises there since April 2025,{" "}
+              <a href="https://x.com/raisoor/status/2128454709614952800">one person&rsquo;s tally</a> has $624.7 million offered and
+              $45.4 million accepted. They ran on MetaDAO, which has no connection to Overflow.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-const STEPS = [
-  { title: "Rank", text: "Pick up to three raises. Each has to close after the one before it." },
-  { title: "Deposit", text: "Sign once. All your money goes into your first pick." },
-  {
-    title: "Get cut",
-    text: "Too many backers? You keep a share and the rest is refunded. If the raise misses its minimum, you get everything back.",
-  },
-  {
-    title: "Roll on",
-    text: "The refund goes into your next pick with no second signature. Whatever is left after your last pick returns to your wallet.",
-  },
-];
-
 export function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="how-title" className={`${wrap} pt-24 md:pt-36`}>
-      <h2 id="how-title" className="text-section">
-        One deposit, up to three raises
-      </h2>
-      <ol className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((s, i) => (
-          <li key={s.title}>
-            <h3 className="text-title">
-              <span className="tabular text-slate">{i + 1}.</span> {s.title}
-            </h3>
-            <p className="mt-3 max-w-[34ch]">{s.text}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-12 max-w-[58ch]">
-        You can stop at any point. If a raise is still open, your money comes out of it and back to you.
-      </p>
-      <div className="mt-20 grid gap-x-12 gap-y-12 md:grid-cols-2">
-        <div>
-          <h3 className="text-title">For backers who keep getting refunded</h3>
-          <p className="mt-3 max-w-[48ch]">
-            People over-commit to popular raises because they expect to be cut. With Overflow, whatever is cut goes to
-            something else you chose, so you can commit what you mean.
+    <section id="how" aria-labelledby="how-title" className="band">
+      <div className="w">
+        <div className="in">
+          <h2 id="how-title">One deposit, up to three raises</h2>
+          <Steps />
+          <p style={{ marginTop: "var(--s5)", maxWidth: "58ch" }}>
+            You can stop at any point. If a raise is still open, your money comes out of it and back to you.
           </p>
-        </div>
-        <div>
-          <h3 className="text-title">For founders one push from their goal</h3>
-          <p className="mt-3 max-w-[48ch]">
-            You are reaching people whose money was just turned away and who already ranked your raise. If nobody
-            fills the gap, a raise that misses its minimum gives everything back.
-          </p>
+          <div className="two">
+            <div>
+              <h3>For backers who keep getting refunded</h3>
+              <p className="soft">
+                People over-commit to popular raises because they expect to be cut. With Overflow, whatever is cut goes to something
+                else you chose, so you can commit what you mean.
+              </p>
+            </div>
+            <div>
+              <h3>For founders one push from their goal</h3>
+              <p className="soft">
+                You are reaching people whose money was just turned away and who already ranked your raise. If nobody fills the gap, a
+                raise that misses its minimum gives everything back.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -107,15 +73,15 @@ export function HowItWorks() {
 
 export function TryIt() {
   return (
-    <section id="try" aria-labelledby="try-title" className={`${wrap} pt-24 md:pt-36`}>
-      <h2 id="try-title" className="text-section">
-        Try it with your own numbers
-      </h2>
-      <p className="mt-5 max-w-[52ch] md:text-lead">
-        Two raises. Raise A has room for $100,000 and needs $50,000. Raise B needs $50,000 and has room for no more.
-      </p>
-      <div className="mt-10">
-        <Simulator />
+    <section id="try" aria-labelledby="try-title" className="band" style={{ paddingTop: 0 }}>
+      <div className="w">
+        <div className="in">
+          <h2 id="try-title">Try it with your own numbers</h2>
+          <p className="lead" style={{ maxWidth: "52ch", marginTop: "var(--s3)" }}>
+            Two raises. Raise A has room for $100,000 and needs $50,000. Raise B needs $50,000 and has room for no more.
+          </p>
+          <Simulator />
+        </div>
       </div>
     </section>
   );
@@ -150,31 +116,27 @@ const ROLL = "https://explorer.solana.com/tx/5i71DBg7etBmT6Rs49Xy8EZEUDVH4Qrw7xU
 
 export function Progress() {
   return (
-    <section id="progress" aria-labelledby="progress-title" className={`${wrap} pt-24 md:pt-36`}>
-      <h2 id="progress-title" className="text-section">
-        What&rsquo;s built so far
-      </h2>
-      <dl className="mt-12 grid max-w-[52rem] gap-y-8">
-        {PROGRESS.map((p) => (
-          <div key={p.what} className="grid gap-x-12 gap-y-1 sm:grid-cols-[14rem_1fr]">
-            <dt className="font-[620]">{p.what}</dt>
-            <dd className="max-w-[52ch]">
-              <span className="font-[620]">{p.status}.</span> {p.text}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-10 flex flex-wrap gap-x-9 gap-y-3">
-        <a className={link} href={PROGRAM}>
-          The program on Solana Explorer
-        </a>
-        <a className={link} href={ROLL}>
-          A refund rolling from one raise into the next
-        </a>
-        <a className={link} href="https://github.com/sakshamuniyal/overflow">
-          The code
-        </a>
-      </p>
+    <section id="progress" aria-labelledby="progress-title" className="band" style={{ paddingTop: 0 }}>
+      <div className="w">
+        <div className="in">
+          <h2 id="progress-title">What&rsquo;s built so far</h2>
+          <dl className="facts">
+            {PROGRESS.map((p) => (
+              <div key={p.what}>
+                <dt>{p.what}</dt>
+                <dd>
+                  <span className="strong">{p.status}.</span> <span className="soft">{p.text}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="acts">
+            <a href={PROGRAM}>The program on Solana Explorer</a>
+            <a href={ROLL}>A refund rolling from one raise into the next</a>
+            <a href="https://github.com/sakshamuniyal/overflow">The code</a>
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -217,21 +179,47 @@ const QUESTIONS: { q: string; a: string[] }[] = [
 
 export function Questions() {
   return (
-    <section id="questions" aria-labelledby="questions-title" className={`${wrap} pt-24 md:pt-36`}>
-      <h2 id="questions-title" className="text-section">
-        Questions
-      </h2>
-      <div className="mt-12 grid gap-x-12 gap-y-12 md:grid-cols-2">
-        {QUESTIONS.map(({ q, a }) => (
-          <div key={q}>
-            <h3 className="text-title">{q}</h3>
-            {a.map((p) => (
-              <p key={p} className="mt-3 max-w-[52ch]">
-                {p}
-              </p>
+    <section id="questions" aria-labelledby="questions-title" className="band" style={{ paddingTop: 0 }}>
+      <div className="w">
+        <div className="in">
+          <h2 id="questions-title">Questions</h2>
+          <div className="qs">
+            {QUESTIONS.map(({ q, a }) => (
+              <div key={q}>
+                <h3>{q}</h3>
+                {a.map((p) => (
+                  <p key={p} className="soft">
+                    {p}
+                  </p>
+                ))}
+              </div>
             ))}
           </div>
-        ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The closing bowl: the trickle from the hero lands here. Drawn settled on the server; the page fills it as the stream arrives. */
+const DISH_SCALE = { wide: 328 / 440, narrow: 278 / 440 };
+const dish = (layout: "wide" | "narrow") => dishFrame(new Pen(`d9${layout[0]}`).begin(DISH_SCALE[layout]), layout, DISH_X[layout], 1);
+
+export function End() {
+  return (
+    <section className="w end" aria-labelledby="end-title">
+      <div>
+        <h2 id="end-title">What&rsquo;s left always comes home.</h2>
+        <p className="lead">Try the whole journey on devnet. The test money is free and one signature is all it takes.</p>
+        <div className="acts">
+          <a className="btn" href="/new">
+            Rank your raises
+          </a>
+        </div>
+      </div>
+      <div>
+        <svg data-dish="" className="dish wide" viewBox={`0 0 ${DISH.W} ${DISH.H}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: dish("wide") }} />
+        <svg data-dish="" className="dish narrow" viewBox={`0 0 ${DISH.W} ${DISH.H}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: dish("narrow") }} />
       </div>
     </section>
   );

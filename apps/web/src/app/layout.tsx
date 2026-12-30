@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { GlassDefs } from "@/components/GlassDefs";
+import { Light } from "@/components/Light";
 import { HOME, SITE_URL, pageMetadata } from "@/lib/share";
 import "./globals.css";
 
@@ -30,7 +32,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Light />
+        <GlassDefs />
+        {children}
+      </body>
     </html>
   );
 }

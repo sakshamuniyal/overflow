@@ -7,9 +7,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <WalletProvider>
       <SiteHeader actions={<WalletButton />} />
-      <main id="main" className="mx-auto w-[min(1240px,100%-48px)] pt-10 md:pt-16">
-        {children}
-      </main>
+      <main id="main">{children}</main>
       <SiteFooter />
     </WalletProvider>
   );

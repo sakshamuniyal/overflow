@@ -47,3 +47,18 @@ export function when(unixSeconds: number): string {
 
 /** The first and last four characters of an address. */
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+/** "4:42 PM" for today, or "Thu 31 Dec, 4:42 PM", in the visitor’s own time zone. */
+export function clock(unixSeconds: number): string {
+  const d = new Date(unixSeconds * 1000);
+  const today = new Date().toDateString() === d.toDateString();
+  if (!today) return when(unixSeconds);
+  return d.toLocaleString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\b(am|pm)\b/, (m) => m.toUpperCase());
+}
+
+/** "21 min 04 s" for a countdown, or "2 h 14 min" when it is far off. */
+export function countdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  if (s >= 3600) return duration(s);
+  return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+}
