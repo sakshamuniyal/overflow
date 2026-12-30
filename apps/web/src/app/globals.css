@@ -113,6 +113,10 @@
     outline-offset: 4px;
     border-radius: 3px;
   }
+  /* A heading the page moves focus to, so a screen reader reads it: not a control, so no ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
   ::selection {
     background: var(--color-pewter);
   }
