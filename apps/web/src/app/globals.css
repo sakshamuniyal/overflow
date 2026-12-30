@@ -1390,6 +1390,9 @@ input[type="range"]:focus-visible {
   font-size: var(--t1);
   margin-top: var(--s2);
 }
+.picks .away {
+  margin-top: var(--s1);
+}
 .picks .made {
   margin-top: var(--s2);
 }

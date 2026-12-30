@@ -45,6 +45,7 @@ export function MyPicks() {
   const owner = wallet.account?.address as Address | undefined;
   const { data: routes, error, refresh } = usePoll(owner ? () => fetchPicks(owner) : undefined, 10_000, owner ?? "none");
   const now = useChainNow();
+  useTabTitle(owner ? routes : undefined, now);
 
   if (!wallet.ready)
     return (
@@ -115,6 +116,79 @@ export function MyPicks() {
         )
       )}
     </>
+  );
+}
+
+/** The raise money is waiting in, and the seconds until it closes; undefined if none is open with money in it. */
+function waitingIn(view: RouteView, now: number): { name: string; left: number } | undefined {
+  const action = actionOf(view, now);
+  const here = view.legs[view.route.current];
+  return action.kind === "wait" && here?.leg.status === LegStatus.Active ? { name: nameOf(here), left: action.until - now } : undefined;
+}
+
+/** "12:04", or "1:12:04" from an hour up. */
+function clockFace(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const mm = String(Math.floor((s % 3600) / 60));
+  const ss = String(s % 60).padStart(2, "0");
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm.padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
+}
+
+/** After a roll, the tab says so until the page has been seen for this long. */
+const ROLLED_FOR = 30_000;
+
+/**
+ * The browser tab, for someone who has moved to another one: a countdown while
+ * money waits in a raise ("12:04 to go, Raise 27"), then "Your refund rolled
+ * into Raise 36" once the page sees a roll, and the page's own title when
+ * nothing is waiting.
+ */
+function useTabTitle(routes: RouteView[] | undefined, now: number | undefined) {
+  const normal = useRef<string | undefined>(undefined);
+  const before = useRef<RouteView[] | undefined>(undefined);
+  const [rolled, setRolled] = useState<{ into: string; seenAt?: number }>();
+
+  useEffect(() => {
+    const was = before.current;
+    before.current = routes;
+    if (!was || !routes || now === undefined) return;
+    for (const view of routes) {
+      const old = was.find((w) => w.address === view.address);
+      const roll = old ? rollBetween(old, view, now) : undefined;
+      if (roll && roll.to < view.legs.length) setRolled({ into: nameOf(view.legs[roll.to]), seenAt: document.hidden ? undefined : Date.now() });
+    }
+  }, [routes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const seen = () => {
+      if (!document.hidden) setRolled((r) => (r && r.seenAt === undefined ? { ...r, seenAt: Date.now() } : r));
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
+
+  useEffect(() => {
+    normal.current ??= document.title;
+    const waiting =
+      routes && now !== undefined
+        ? routes
+            .map((v) => waitingIn(v, now))
+            .filter((w) => w !== undefined)
+            .sort((a, b) => a.left - b.left)[0]
+        : undefined;
+    const fresh = rolled && (rolled.seenAt === undefined || Date.now() - rolled.seenAt < ROLLED_FOR);
+    document.title = fresh
+      ? `Your refund rolled into ${rolled.into}`
+      : waiting
+        ? `${clockFace(waiting.left)} to go, ${waiting.name}`
+        : normal.current;
+  });
+
+  useEffect(
+    () => () => {
+      if (normal.current) document.title = normal.current;
+    },
+    []
   );
 }
 
@@ -268,6 +342,7 @@ function RouteCard({
       <p className="lead n" data-said aria-live="polite">
         {said.lead}
       </p>
+      {waitingIn(view, now) && <p className="soft away">You can close this page. Your refund moves without you.</p>}
       {many && (
         <p className="soft n made">
           Picks made {when(Number(route.createdAt))}, with {money(route.initialDeposit)}.

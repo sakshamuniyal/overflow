@@ -1,7 +1,8 @@
 /**
  * The full route in a real browser, against devnet: connect a test wallet,
  * get test money, pick raises, deposit with one signature, then find the
- * picks on My picks with the wallet remembered.
+ * picks on My picks with the wallet remembered. While the money waits in the
+ * first raise, My picks says the page can be closed and the tab counts down.
  *
  *   E2E_WALLET=/path/to/throwaway-key.json node apps/web/e2e/full-route.mjs
  *
@@ -73,6 +74,17 @@ try {
   await until("the route", "Boolean(document.querySelector('[data-route]'))", 45_000);
   await shot("4-my-picks");
   console.log(`  ${(await js("document.querySelector('[data-route]').innerText")).split("\n").filter(Boolean).slice(0, 2).join(" | ")}`);
+
+  if (!process.env.ONLY_PICKS) {
+    step("while the money waits in the raise: the line, and the countdown in the tab");
+    await until("the waiting line", "document.querySelector('[data-route] .away')?.textContent === 'You can close this page. Your refund moves without you.'", 30_000);
+    const first = await until("the tab's countdown", "/^\\d+:\\d\\d(:\\d\\d)? to go, Raise \\d+$/.test(document.title) && document.title", 15_000);
+    await new Promise((r) => setTimeout(r, 2_100));
+    const later = await js("document.title");
+    const left = (t) => t.split(" ")[0].split(":").reduce((a, n) => a * 60 + Number(n), 0);
+    if (!(left(later) < left(first) && later.endsWith(first.slice(first.indexOf(" to go,"))))) throw new Error(`The tab's countdown didn't count down: "${first}", then "${later}".`);
+    console.log(`  the tab says "${first}", then "${later}"`);
+  }
 
   if (page.problems.length) throw new Error(`The page threw:\n${page.problems.join("\n")}`);
   console.log("Full route: passed.");
