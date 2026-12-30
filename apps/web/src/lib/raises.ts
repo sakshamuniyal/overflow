@@ -9,7 +9,7 @@ export const phaseOf = (r: RaiseView, now: number): Phase => (now < r.start ? "u
 export const raiseName = (r: Pick<RaiseView, "number">) => `Raise ${r.number}`;
 
 /** "4" for four times over the cap, "1.6" for 1.6 times. */
-function times(offered: bigint, cap: bigint): string {
+export function times(offered: bigint, cap: bigint): string {
   const tenths = Number((offered * 10n) / cap);
   return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
 }
@@ -45,4 +45,23 @@ export function noneOpen(raises: RaiseView[], now: number): string {
   return next
     ? `No raise is open right now. The next one, ${raiseName(next)}, opens ${when(next.start)}, in ${duration(next.start - now)}.`
     : "No raise is open right now, and none is waiting to open. New test raises open automatically about once an hour, so check back soon.";
+}
+
+/** A shorter standing, for the smaller bowls and the list. */
+export function brief(r: RaiseView, phase: Phase): string {
+  if (phase === "closed") return standing(r, phase);
+  const min = money(r.minimum, { short: true });
+  if (r.offered > r.cap) return `${times(r.offered, r.cap)} times over. It would keep ${keepsOfEachDollar(r)} cents of each dollar.`;
+  if (r.offered < r.minimum) return `${money(r.minimum - r.offered, { short: true })} to go. It has ${money(r.offered, { short: true })} of the ${min} it needs.`;
+  return `It has reached its ${min} goal, with room for ${money(r.cap - r.offered, { short: true })} more.`;
+}
+
+/** One line for a row in Rank your raises. */
+export function offeredLine(r: RaiseView): string {
+  const offered = money(r.offered, { short: true });
+  const cap = money(r.cap, { short: true });
+  const min = money(r.minimum, { short: true });
+  if (r.offered > r.cap) return `${offered} offered for a ${cap} cap, ${times(r.offered, r.cap)} times over.`;
+  if (r.offered < r.minimum) return `${offered} of the ${min} it needs.`;
+  return `${offered} offered for a ${cap} cap, past its ${min} goal.`;
 }
