@@ -10,12 +10,15 @@ export const HOME = {
     "Deposit once and rank up to three Meteora raises. When one is oversubscribed, your refund rolls into your next pick. Devnet, test money only.",
 };
 
-/** The picture X, Telegram and the rest show for a link: the same one the first site used. */
+/**
+ * The picture X, Telegram and the rest show for a link. A new picture gets a
+ * new file name, so they fetch it instead of reusing the copy they saved.
+ */
 const PREVIEW = {
-  url: `${SITE_URL}/link-preview.png`,
+  url: `${SITE_URL}/link-preview-bowls.png`,
   width: 1200,
   height: 630,
-  alt: "Overflow: your refund funds the next founder. Two bowls, the first full and pouring into the second.",
+  alt: "Two glass bowls, the first pouring into the second.",
 };
 
 /**
