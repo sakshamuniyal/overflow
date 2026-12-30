@@ -761,6 +761,11 @@ input[type="range"]:focus-visible {
 .amt:focus-within {
   border-color: var(--color-glow);
 }
+.amt:has(input:focus-visible) {
+  outline: 2px solid var(--color-porcelain);
+  outline-offset: 8px;
+  border-radius: 3px;
+}
 .amt span {
   font-size: 62px;
   font-weight: 300;
@@ -939,7 +944,8 @@ input[type="range"]:focus-visible {
   .dish.narrow {
     display: block;
   }
-  .sim-art.narrow {
+  .sim-art.narrow,
+  .picks .stage {
     max-width: 560px;
   }
   .band {
@@ -1197,4 +1203,15 @@ input[type="range"]:focus-visible {
 }
 .stop-ask .acts {
   margin-top: var(--s2);
+}
+
+/* Without JavaScript: lines that wait for devnet hide, and what needs JavaScript says so. */
+html:not([data-js]) .js-only {
+  display: none;
+}
+.no-js {
+  display: none;
+}
+html:not([data-js]) .no-js {
+  display: block;
 }

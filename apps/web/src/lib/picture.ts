@@ -167,6 +167,7 @@ export class PicksArt {
   private tips: Spring[] = [0, 1, 2, 3].map(() => new Spring(0, 55, 5));
   private kicked = 0;
   private drawn = "";
+  private fit?: { pic: Picture; before?: Picture; short: boolean; layout: Layout };
 
   constructor(
     private el: SVGSVGElement,
@@ -232,6 +233,7 @@ export class PicksArt {
   }
 
   resize() {
+    this.fit = undefined;
     if (!this.stop) this.paint();
   }
 
@@ -251,13 +253,19 @@ export class PicksArt {
       this.el.innerHTML = this.drawn = "";
       return;
     }
-    const c = this.design();
-    const short = this.narrow;
-    const width = this.el.getBoundingClientRect().width;
-    this.pen.begin(width > 0 ? width / c.W : undefined);
     const roll = this.roll;
-    const layout = layoutOf(this.pen, c, roll ? [pic, roll.before] : [pic], short);
-    this.el.setAttribute("viewBox", `0 0 ${c.W} ${Math.ceil(layout.H)}`);
+    // The layout holds still through a roll: it is worked out once, not every frame.
+    let fit = this.fit;
+    if (!fit || fit.pic !== pic || fit.before !== roll?.before) {
+      const c = this.design();
+      const short = this.narrow;
+      const width = this.el.getBoundingClientRect().width;
+      this.pen.begin(width > 0 ? width / c.W : undefined);
+      fit = this.fit = { pic, before: roll?.before, short, layout: layoutOf(this.pen, c, roll ? [pic, roll.before] : [pic], short) };
+      const box = `0 0 ${c.W} ${Math.ceil(fit.layout.H)}`;
+      if (this.el.getAttribute("viewBox") !== box) this.el.setAttribute("viewBox", box);
+    }
+    const { layout, short } = fit;
     const t = this.t;
     const n = pic.legs.length;
     const f: Frame = { o: [], m: [], tip: [], home: { m: pic.home.m, op: pic.home.op }, t, roll };

@@ -24,7 +24,7 @@ export const viewport: Viewport = {
  * never shows the settled state and then jumps back to the start. If the
  * animation has not taken over within 4 seconds, the settled state shows.
  */
-const MOTION = `(function(){var d=document.documentElement;try{d.dataset.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"on"}catch(e){d.dataset.motion="off"}setTimeout(function(){if(!document.querySelector("[data-pour][data-live]"))d.dataset.motion="off"},4000)})()`;
+const MOTION = `(function(){var d=document.documentElement;d.dataset.js="on";try{d.dataset.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"on"}catch(e){d.dataset.motion="off"}setTimeout(function(){if(!document.querySelector("[data-pour][data-live]"))d.dataset.motion="off"},4000)})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

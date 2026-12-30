@@ -22,7 +22,14 @@ export function RaisesBoard() {
   const now = useChainNow();
 
   if (!raises || now === undefined) {
-    return error ? <Unreachable onRetry={refresh} /> : <Notice className="board-note">Reading the raises from devnet…</Notice>;
+    return error ? <Unreachable onRetry={refresh} /> : (
+      <>
+        <Notice className="board-note js-only">Reading the raises from devnet…</Notice>
+        <p className="notice soft board-note no-js">
+          The raises are read live from devnet, which needs JavaScript. Each one is also on Solana Explorer, under Meteora&rsquo;s presale program.
+        </p>
+      </>
+    );
   }
   const open = raises.filter((r) => phaseOf(r, now) === "open").sort((a, b) => a.end - b.end);
   const upcoming = raises.filter((r) => phaseOf(r, now) === "upcoming").sort((a, b) => a.start - b.start);

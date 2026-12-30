@@ -92,7 +92,10 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
               </button>
             </Notice>
           ) : (
-            <Notice>Reading the raises from devnet…</Notice>
+            <>
+              <Notice className="js-only">Reading the raises from devnet…</Notice>
+              <p className="notice soft no-js">The raises are read live from devnet, which needs JavaScript, and so does a wallet.</p>
+            </>
           )
         ) : open.length === 0 ? (
           <Notice>{raises && now !== undefined ? noneOpen(raises, now) : null}</Notice>
@@ -234,7 +237,7 @@ function Panel({
           See my picks
         </a>
       ) : !wallet.ready ? (
-        <Notice>Looking for a wallet…</Notice>
+        <Notice className="js-only">Looking for a wallet…</Notice>
       ) : !wallet.account ? (
         <div className="connect">
           <p>Connect a Solana wallet to deposit. Any wallet works on devnet with test money.</p>

@@ -47,7 +47,7 @@ export function MyPicks() {
   if (!wallet.ready)
     return (
       <Intro>
-        <Notice>Looking for a wallet…</Notice>
+        <Notice className="js-only">Looking for a wallet…</Notice>
       </Intro>
     );
   if (!wallet.account)

@@ -12,9 +12,7 @@ export default function RoutePage() {
   return (
     <div className="w picks">
       <MyPicks />
-      <noscript>
-        <p className="notice soft">My picks reads your wallet&rsquo;s picks from devnet, which needs JavaScript. Every step is also on Solana Explorer.</p>
-      </noscript>
+      <p className="notice soft no-js">My picks reads your wallet&rsquo;s picks from devnet, which needs JavaScript. Every step is also on Solana Explorer.</p>
     </div>
   );
 }
