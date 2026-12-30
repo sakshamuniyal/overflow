@@ -63,6 +63,7 @@ pnpm --filter @overflow/bot test   # the keeper's plan
 E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/states.mjs
 E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/full-route.mjs   # deposits test money: needs an open raise
 E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/busy-devnet.mjs  # My picks while devnet answers 429 (on purpose); reads only, needs picks
+node apps/web/e2e/rank-raises.mjs   # ticking a raise never moves the rows (1280, 390, 320 px); with E2E_WALLET under $20,000, also the test-money button
 
 # Full rehearsal on your own machine (two terminals; the validator is the 4.5 one, like devnet)
 pnpm local:validator

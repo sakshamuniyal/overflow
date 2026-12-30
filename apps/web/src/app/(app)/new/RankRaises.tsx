@@ -1,6 +1,6 @@
 "use client";
 import { type Address, type TransactionModifyingSigner } from "@solana/kit";
-import { enterLeg, findRoute, openRoute, TEST_DOLLARS } from "@overflow/client";
+import { enterLeg, findRoute, openRoute, TEST_DOLLAR_DECIMALS, TEST_DOLLARS } from "@overflow/client";
 import { parseDollars, simulate } from "@overflow/math";
 import { useEffect, useState } from "react";
 import { MiniBowl } from "@/components/MiniBowl";
@@ -18,6 +18,8 @@ const TOO_SOON = 60;
 /** About what a first route costs in rent and fees on devnet, with room to spare. */
 const SOL_NEEDED = 10_000_000n;
 const ORDINAL = ["first", "second", "third"];
+/** Test money tops a wallet up to this many test dollars, and no further (GRANT in /api/test-money). */
+const TOP_UP = 20_000n * 10n ** BigInt(TEST_DOLLAR_DECIMALS);
 
 export function RankRaises() {
   const wallet = useWallet();
@@ -83,6 +85,8 @@ export function RankRaises() {
               const chosen = index >= 0;
               const clash = !chosen && picks.some((p) => p.end === r.end);
               const full = !chosen && picks.length >= MOST;
+              /** Another open raise closes at the same moment, so this row may need the clash note. */
+              const mayClash = open.some((o) => o.address !== r.address && o.end === r.end);
               return (
                 <label
                   key={r.address}
@@ -104,8 +108,18 @@ export function RankRaises() {
                       </span>
                     </span>
                     <span className="mt-1 block max-w-[58ch] tabular">{standing(r, "open")}</span>
-                    {chosen && <span className="mt-1 block font-[620]">Your {ORDINAL[index]} pick</span>}
-                    {clash && <span className="mt-1 block text-caption">Closes at the same moment as one of your picks.</span>}
+                    {/* Ticking a raise never moves the rows below it: the line for "Your first pick", and the
+                        clash note where it can appear, keep their space whether they show or not. */}
+                    <span className="mt-1 grid [grid-template-areas:'note']">
+                      <span className={`whitespace-nowrap font-[620] [grid-area:note] ${chosen ? "" : "invisible"}`} aria-hidden={!chosen}>
+                        Your {ORDINAL[chosen ? index : 1]} pick
+                      </span>
+                      {mayClash && (
+                        <span className={`text-caption [grid-area:note] ${clash ? "" : "invisible"}`} aria-hidden={!clash}>
+                          Closes at the same moment as one of your picks.
+                        </span>
+                      )}
+                    </span>
                   </span>
                 </label>
               );
@@ -183,6 +197,9 @@ function AmountField({
   onFunded: () => void;
 }) {
   const needsMoney = funds && (funds.dollars === 0n || funds.sol < SOL_NEEDED);
+  /** More than the wallet holds, and test money can still top it up. */
+  const short = Boolean(funds && amount !== null && amount > 0n && amount > funds.dollars);
+  const canTopUp = Boolean(funds && funds.dollars < TOP_UP);
   const problem =
     text.trim() === ""
       ? undefined
@@ -191,7 +208,9 @@ function AmountField({
         : amount === 0n
           ? "Enter more than $0."
           : funds && amount > funds.dollars
-            ? `You have ${money(funds.dollars)} in test dollars. Enter less, or get more test money.`
+            ? canTopUp
+              ? `You have ${money(funds.dollars)} in test dollars. Enter less, or get more test money.`
+              : `You have ${money(funds.dollars)} in test dollars, and test money only tops a wallet up to ${money(TOP_UP)}. Enter less.`
             : first && amount < first.buyerMinimum
               ? `${raiseName(first)} takes at least ${money(first.buyerMinimum)} from one backer.`
               : undefined;
@@ -231,6 +250,7 @@ function AmountField({
             {problem}
           </p>
         )}
+        {short && canTopUp && <TestMoneyButton wallet={wallet} onDone={onFunded} />}
         {overMax && !problem && (
           <p>
             {raiseName(first)} takes at most {money(first.buyerMaximum)} from one backer. The other{" "}
@@ -248,7 +268,7 @@ function AmountField({
             "Reading your balance…"
           )}
         </p>
-        {needsMoney && <TestMoneyButton wallet={wallet} onDone={onFunded} />}
+        {needsMoney && !(short && canTopUp) && <TestMoneyButton wallet={wallet} onDone={onFunded} />}
       </div>
     </div>
   );
