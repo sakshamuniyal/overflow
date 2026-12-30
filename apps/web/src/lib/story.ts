@@ -139,6 +139,9 @@ function standingLine(l: LegView, short: boolean): string {
   return short ? `${money(min - total, { short: true })} to go` : `${money(total, { short: true })} of ${money(min, { short: true })}`;
 }
 
+/** The backer's own money, however small a share of the raise, stays a thin amber layer you can see. */
+const seen = (m: number) => (m > 0 ? Math.max(m, 0.006) : 0);
+
 function bowlOf(view: RouteView, l: LegView): PickBowl {
   const cap = d(l.presale.presaleMaximumCap);
   const total = d(l.presale.totalDeposit);
@@ -166,18 +169,20 @@ function bowlOf(view: RouteView, l: LegView): PickBowl {
       };
     case LegStatus.Active: {
       const full = Math.min(1, total / cap);
+      const m = seen(total > 0 ? (dep / total) * full : 0);
       return {
-        o: total > 0 ? ((total - dep) / total) * full : 0,
-        m: total > 0 ? (dep / total) * full : 0,
+        o: total > 0 ? Math.min(((total - dep) / total) * full, 1 - m) : 0,
+        m,
         passed: false,
         lines: (k, short) => [...head(short), soft(standingLine(l, short)), mine(`Holds ${cents(dep * k)}${short ? "" : " of yours"}`)],
       };
     }
     case LegStatus.Settled: {
       const held = Math.min(total, cap);
+      const m = seen(clamp(kept / cap));
       return {
-        o: clamp((held - kept) / cap),
-        m: clamp(kept / cap),
+        o: Math.min(clamp((held - kept) / cap), 1 - m),
+        m,
         passed: refunded > 0.004,
         lines: (k, short) => [
           ...head(short),
