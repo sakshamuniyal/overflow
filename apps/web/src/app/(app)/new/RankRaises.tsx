@@ -2,15 +2,16 @@
 import { type Address, type TransactionModifyingSigner } from "@solana/kit";
 import { enterLeg, findRoute, openRoute, TEST_DOLLAR_DECIMALS, TEST_DOLLARS } from "@overflow/client";
 import { parseDollars, simulate } from "@overflow/math";
-import { useEffect, useState } from "react";
-import { MiniBowl } from "@/components/MiniBowl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Notice } from "@/components/Notice";
-import { TestMoneyButton } from "@/components/TestMoney";
+import { TestMoneyButton, TestMoneyNote, useTestMoney, type TestMoney } from "@/components/TestMoney";
 import { useWallet, WalletButton, WithSigner } from "@/components/wallet";
-import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage, testDollarsOf } from "@/lib/chain";
-import { amountText, duration, money, when } from "@/lib/format";
+import { bowl } from "@/lib/glass";
+import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage as SendStage, testDollarsOf } from "@/lib/chain";
+import { amountText, clock, duration, money } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
-import { noneOpen, phaseOf, raiseName, standing } from "@/lib/raises";
+import { noneOpen, offeredLine, phaseOf, raiseName } from "@/lib/raises";
+import { type Cascade, routeOf, Stage } from "@/lib/stage";
 
 const MOST = 3;
 /** A raise closing sooner than this is left out: a deposit might not land before it closes. */
@@ -21,11 +22,26 @@ const ORDINAL = ["first", "second", "third"];
 /** Test money tops a wallet up to this many test dollars, and no further (GRANT in /api/test-money). */
 const TOP_UP = 20_000n * 10n ** BigInt(TEST_DOLLAR_DECIMALS);
 
-export function RankRaises() {
+type Funds = { dollars: bigint; sol: bigint };
+
+/** The panel's drawing: one design for each number of picks. */
+const PANEL = (n: number): Cascade => ({
+  W: 440,
+  r: [104, 84, 64][n - 1] ?? 64,
+  dy: [196, 150, 118][n - 1] ?? 118,
+  home: 50,
+  top: 34,
+  pad: 8,
+  dx: 1.36,
+  overhang: 28,
+});
+
+export function RankRaises({ intro }: { intro: React.ReactNode }) {
   const wallet = useWallet();
   const { data: raises, error: raisesError, refresh: rereadRaises } = usePoll(fetchRaises, 15_000, "raises");
   const now = useChainNow();
   const [picked, setPicked] = useState<Address[]>([]);
+  const [refused, setRefused] = useState<Address>();
   const [typed, setTyped] = useState("20,000");
   const [result, setResult] = useState<{ signature: string; amount: bigint; first: string }>();
 
@@ -40,6 +56,7 @@ export function RankRaises() {
     10_000,
     owner ?? "none"
   );
+  const testMoney = useTestMoney(owner, rereadFunds);
 
   const open =
     raises && now !== undefined
@@ -49,152 +66,205 @@ export function RankRaises() {
   const picks = open ? open.filter((r) => picked.includes(r.address)) : [];
   const amount = parseDollars(typed);
 
-  const toggle = (r: RaiseView) =>
-    setPicked((p) => (p.includes(r.address) ? p.filter((a) => a !== r.address) : p.length >= MOST ? p : [...p, r.address]));
-
-  if (result) return <Done {...result} />;
+  const toggle = (r: RaiseView) => {
+    if (picked.includes(r.address)) {
+      setRefused(undefined);
+      setPicked((p) => p.filter((a) => a !== r.address));
+    } else if (picks.length >= MOST) setRefused(r.address);
+    else {
+      setRefused(undefined);
+      setPicked((p) => [...p, r.address]);
+    }
+  };
 
   return (
-    <div className="mt-12 grid gap-y-14">
-      <section aria-labelledby="pick">
-        <h2 id="pick" className="text-title">
-          1. Pick up to three raises
-        </h2>
-        <p className="mt-3 max-w-[56ch] text-slate">
-          They go in the order they close, because a refund can only roll into a raise that is still open.
-        </p>
-        {!open ? (
+    <div className="w rank">
+      <div>
+        {intro}
+        {result ? (
+          <Done {...result} />
+        ) : !open ? (
           raisesError ? (
-            <Notice tone="problem" className="mt-6">
-              Devnet can&rsquo;t be reached right now, so the raises can&rsquo;t be shown. The page tries again every 15
-              seconds.{" "}
-              <button type="button" onClick={rereadRaises} className="underline underline-offset-[0.24em]">
+            <Notice tone="problem">
+              Devnet can&rsquo;t be reached right now, so the raises can&rsquo;t be shown. The page tries again every 15 seconds.{" "}
+              <button type="button" onClick={rereadRaises} className="link">
                 Try now
               </button>
             </Notice>
           ) : (
-            <Notice className="mt-6">Reading the raises from devnet…</Notice>
+            <Notice>Reading the raises from devnet…</Notice>
           )
         ) : open.length === 0 ? (
-          <Notice className="mt-6">{raises && now !== undefined ? noneOpen(raises, now) : null}</Notice>
+          <Notice>{raises && now !== undefined ? noneOpen(raises, now) : null}</Notice>
         ) : (
-          <fieldset className="mt-4">
-            <legend className="sr-only">Raises open now, closing soonest first</legend>
-            {open.map((r) => {
-              const index = picks.findIndex((p) => p.address === r.address);
-              const chosen = index >= 0;
-              const clash = !chosen && picks.some((p) => p.end === r.end);
-              const full = !chosen && picks.length >= MOST;
-              /** Another open raise closes at the same moment, so this row may need the clash note. */
-              const mayClash = open.some((o) => o.address !== r.address && o.end === r.end);
-              return (
-                <label
+          <>
+            {raisesError ? <Notice tone="problem">Devnet stopped answering, so these figures may be out of date. The page keeps trying.</Notice> : null}
+            <fieldset className="opts">
+              <legend className="sr-only">Raises open now, closing soonest first. Pick up to three.</legend>
+              {open.map((r) => (
+                <Row
                   key={r.address}
-                  className={`grid grid-cols-[auto_74px_1fr] items-start gap-x-4 py-4 ${clash || full ? "cursor-not-allowed text-slate" : "cursor-pointer"}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={chosen}
-                    disabled={clash || full}
-                    onChange={() => toggle(r)}
-                    className="mt-1 size-5 accent-ink"
-                  />
-                  <MiniBowl offered={r.offered} cap={r.cap} minimum={r.minimum} label="" />
-                  <span>
-                    <span className="flex flex-wrap items-baseline gap-x-4">
-                      <span className="font-[620]">{raiseName(r)}</span>
-                      <span className="tabular text-slate">
-                        Closes in {duration(r.end - (now ?? 0))}, {when(r.end)}
-                      </span>
-                    </span>
-                    <span className="mt-1 block max-w-[58ch] tabular">{standing(r, "open")}</span>
-                    {/* Ticking a raise never moves the rows below it: the line for "Your first pick", and the
-                        clash note where it can appear, keep their space whether they show or not. */}
-                    <span className="mt-1 grid [grid-template-areas:'note']">
-                      <span className={`whitespace-nowrap font-[620] [grid-area:note] ${chosen ? "" : "invisible"}`} aria-hidden={!chosen}>
-                        Your {ORDINAL[chosen ? index : 1]} pick
-                      </span>
-                      {mayClash && (
-                        <span className={`text-caption [grid-area:note] ${clash ? "" : "invisible"}`} aria-hidden={!clash}>
-                          Closes at the same moment as one of your picks.
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-            {picks.length >= MOST && <p className="mt-2 text-caption text-slate">That&rsquo;s three, the most one deposit can rank.</p>}
-          </fieldset>
+                  r={r}
+                  now={now!}
+                  index={picks.findIndex((p) => p.address === r.address)}
+                  clash={!picked.includes(r.address) && picks.some((p) => p.end === r.end)}
+                  mayClash={open.some((o) => o.address !== r.address && o.end === r.end)}
+                  refused={refused === r.address}
+                  onToggle={() => toggle(r)}
+                />
+              ))}
+            </fieldset>
+            <p className="soft rank-note" role="status">
+              {refused ? "Three is the most one deposit can rank. Unpick one to swap it." : picks.length >= MOST ? "That’s three, the most one deposit can rank." : ""}
+            </p>
+          </>
         )}
-      </section>
+      </div>
+      <Panel
+        picks={picks}
+        typed={typed}
+        onTyped={setTyped}
+        amount={amount}
+        funds={funds}
+        testMoney={testMoney}
+        done={result}
+        onDone={(signature) => {
+          setResult({ signature, amount: amount!, first: raiseName(picks[0]) });
+          rereadFunds();
+        }}
+      />
+    </div>
+  );
+}
 
-      <section aria-labelledby="amount">
-        <h2 id="amount" className="text-title">
-          2. Choose how much
-        </h2>
-        {!wallet.ready ? (
-          <Notice className="mt-4">Looking for a wallet…</Notice>
-        ) : !wallet.account ? (
-          <div className="mt-4">
-            <p className="max-w-[56ch]">Connect a Solana wallet to deposit. Any wallet works on devnet with test money.</p>
-            <WalletButton />
-          </div>
-        ) : wallet.wrongNetwork ? (
-          <Notice tone="problem" className="mt-4">
-            Your wallet isn&rsquo;t set up for devnet. Switch it to devnet in its settings, then reload this page.
-          </Notice>
-        ) : (
-          <AmountField
-            text={typed}
-            onText={setTyped}
-            amount={amount}
-            funds={funds}
-            first={picks[0]}
-            wallet={wallet.account.address}
-            onFunded={rereadFunds}
-          />
-        )}
-      </section>
-
-      {picks.length > 0 && amount !== null && amount > 0n && <Forecast picks={picks} amount={amount} />}
-
-      {wallet.account && !wallet.wrongNetwork && (
-        <WithSigner account={wallet.account}>
-          {(signer) => (
-            <Deposit
-              signer={signer}
-              picks={picks}
-              amount={amount}
-              funds={funds}
-              onDone={(signature) => {
-                setResult({ signature, amount: amount!, first: raiseName(picks[0]) });
-                rereadFunds();
-              }}
-            />
+function Row({
+  r,
+  now,
+  index,
+  clash,
+  mayClash,
+  refused,
+  onToggle,
+}: {
+  r: RaiseView;
+  now: number;
+  index: number;
+  clash: boolean;
+  mayClash: boolean;
+  refused: boolean;
+  onToggle: () => void;
+}) {
+  const chosen = index >= 0;
+  const art = useMemo(() => bowl({ x: 56, y: 12, r: 50, o: Math.min(1, Number(r.offered) / Number(r.cap)) }), [r.offered, r.cap]);
+  return (
+    <label className={`opt${chosen ? " on" : ""}${clash ? " off" : ""}`}>
+      <input type="checkbox" checked={chosen} disabled={clash} onChange={onToggle} />
+      <svg viewBox="0 0 112 70" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
+      <span>
+        <b>{raiseName(r)}</b>{" "}
+        <span className="soft n">
+          closes at {clock(r.end)}
+          <span className="wide-only">, in {duration(r.end - now)}</span>
+        </span>
+        {/* Ticking a raise never moves the rows below it: a note takes the place of this line, in a space that fits either. */}
+        <small className="n swap">
+          <span className={refused || clash ? "hide" : undefined} aria-hidden={refused || clash}>
+            {offeredLine(r)}
+          </span>
+          <span className={`strong${refused && !chosen ? "" : " hide"}`} aria-hidden={!refused}>
+            Three is the most.
+          </span>
+          {mayClash && (
+            <span className={clash ? "strong" : "hide"} aria-hidden={!clash}>
+              Closes with one of your picks.
+            </span>
           )}
-        </WithSigner>
+        </small>
+        {chosen && <span className="sr-only">Your {ORDINAL[index]} pick</span>}
+      </span>
+      <span className="badge" aria-hidden="true">
+        {chosen ? index + 1 : ""}
+      </span>
+    </label>
+  );
+}
+
+function Panel({
+  picks,
+  typed,
+  onTyped,
+  amount,
+  funds,
+  testMoney,
+  done,
+  onDone,
+}: {
+  picks: RaiseView[];
+  typed: string;
+  onTyped: (t: string) => void;
+  amount: bigint | null;
+  funds: Funds | undefined;
+  testMoney: TestMoney;
+  done: { signature: string } | undefined;
+  onDone: (signature: string) => void;
+}) {
+  const wallet = useWallet();
+  return (
+    <div className="panel dark">
+      <label htmlFor="amount-input" className="soft">
+        Your deposit, in test dollars
+      </label>
+      <div className="amt">
+        <span aria-hidden="true">$</span>
+        <input
+          id="amount-input"
+          className="n"
+          inputMode="decimal"
+          autoComplete="off"
+          value={typed}
+          disabled={Boolean(done)}
+          onChange={(e) => onTyped(e.target.value)}
+          aria-describedby="amount-help"
+        />
+      </div>
+      <AmountHelp text={typed} onText={onTyped} amount={amount} funds={wallet.account && !wallet.wrongNetwork ? funds : undefined} first={picks[0]} testMoney={testMoney} connected={Boolean(wallet.account && !wallet.wrongNetwork)} />
+      <Route picks={picks} amount={amount} />
+      {done ? (
+        <a href="/route" className="btn">
+          See my picks
+        </a>
+      ) : !wallet.ready ? (
+        <Notice>Looking for a wallet…</Notice>
+      ) : !wallet.account ? (
+        <div className="connect">
+          <p>Connect a Solana wallet to deposit. Any wallet works on devnet with test money.</p>
+          <WalletButton />
+        </div>
+      ) : wallet.wrongNetwork ? (
+        <Notice tone="problem">Your wallet isn&rsquo;t set up for devnet. Switch it to devnet in its settings, then reload this page.</Notice>
+      ) : (
+        <WithSigner account={wallet.account}>{(signer) => <Deposit signer={signer} picks={picks} amount={amount} funds={funds} onDone={onDone} />}</WithSigner>
       )}
     </div>
   );
 }
 
-function AmountField({
+function AmountHelp({
   text,
   onText,
   amount,
   funds,
   first,
-  wallet,
-  onFunded,
+  testMoney,
+  connected,
 }: {
   text: string;
   onText: (t: string) => void;
   amount: bigint | null;
-  funds: { dollars: bigint; sol: bigint } | undefined;
+  funds: Funds | undefined;
   first: RaiseView | undefined;
-  wallet: string;
-  onFunded: () => void;
+  testMoney: TestMoney;
+  connected: boolean;
 }) {
   const needsMoney = funds && (funds.dollars === 0n || funds.sol < SOL_NEEDED);
   /** More than the wallet holds, and test money can still top it up. */
@@ -216,118 +286,100 @@ function AmountField({
               : undefined;
   const overMax = first && amount !== null && amount > first.buyerMaximum;
   return (
-    <div className="mt-4">
-      <label htmlFor="amount-input" className="block">
-        Amount in test dollars
-      </label>
-      <div className="mt-2 flex items-center gap-2">
-        <span aria-hidden="true" className="text-lead">
-          $
-        </span>
-        <input
-          id="amount-input"
-          inputMode="decimal"
-          autoComplete="off"
-          value={text}
-          onChange={(e) => onText(e.target.value)}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby="amount-help"
-          className="tabular min-h-12 w-56 rounded-[2px] bg-porcelain px-3 text-lead outline outline-1 outline-ink focus-visible:outline-2"
-        />
-        {funds && funds.dollars > 0n && (
-          <button
-            type="button"
-            onClick={() => onText(amountText(funds.dollars))}
-            className="ml-3 min-h-11 underline underline-offset-[0.24em] hover:decoration-2"
-          >
-            Use all
-          </button>
-        )}
-      </div>
-      <div id="amount-help" className="mt-3 max-w-[56ch]">
-        {problem && (
-          <p role="alert" className="font-[620]">
-            {problem}
-          </p>
-        )}
-        {short && canTopUp && <TestMoneyButton wallet={wallet} onDone={onFunded} />}
-        {overMax && !problem && (
-          <p>
-            {raiseName(first)} takes at most {money(first.buyerMaximum)} from one backer. The other{" "}
-            <span className="tabular text-amber-deep">{money(amount! - first.buyerMaximum)}</span> waits and joins
-            your next pick.
-          </p>
-        )}
-        <p className="text-slate">
+    <div id="amount-help" className="help">
+      {problem && (
+        <p role="alert" className="strong">
+          {problem}
+        </p>
+      )}
+      {short && canTopUp && <TestMoneyButton money={testMoney} />}
+      {overMax && !problem && (
+        <p>
+          {raiseName(first)} takes at most {money(first.buyerMaximum)} from one backer. The other{" "}
+          <span className="mine n">{money(amount! - first.buyerMaximum)}</span> waits and joins your next pick.
+        </p>
+      )}
+      <TestMoneyNote money={testMoney} />
+      {connected && (
+        <p className="soft">
           {funds ? (
             <>
-              Your wallet has <span className="tabular text-amber-deep">{money(funds.dollars)}</span> in test dollars and{" "}
-              <span className="tabular">{(Number(funds.sol) / 1e9).toFixed(3)}</span> devnet SOL for fees.
+              Your wallet has <span className="mine n">{money(funds.dollars)}</span> in test dollars and{" "}
+              <span className="n">{(Number(funds.sol) / 1e9).toFixed(3)}</span> devnet SOL for fees.{" "}
+              {funds.dollars > 0n && (
+                <button type="button" onClick={() => onText(amountText(funds.dollars))} className="link">
+                  Use all
+                </button>
+              )}
             </>
           ) : (
             "Reading your balance…"
           )}
         </p>
-        {needsMoney && !(short && canTopUp) && <TestMoneyButton wallet={wallet} onDone={onFunded} />}
-      </div>
+      )}
+      {needsMoney && !(short && canTopUp) && <TestMoneyButton money={testMoney} />}
     </div>
   );
 }
 
-/** What would happen if every pick closed as it stands now. The real figures depend on who else joins. */
-function Forecast({ picks, amount }: { picks: RaiseView[]; amount: bigint }) {
-  const run = simulate(
-    amount,
-    picks.map((r) => ({ cap: r.cap, minimum: r.minimum, others: r.offered })),
-    true
-  );
+/** The route drawn on the dark panel, redrawn on springs as picks or the amount change. */
+function Route({ picks, amount }: { picks: RaiseView[]; amount: bigint | null }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const stage = useRef<Stage>(undefined);
+  const deposit = amount !== null && amount > 0n ? amount : 0n;
+  const raises = picks.map((r) => ({ name: raiseName(r), cap: r.cap, minimum: r.minimum, others: r.offered }));
+  const key = JSON.stringify([String(deposit), raises.map((r) => [r.name, String(r.cap), String(r.minimum), String(r.others)])]);
+  const route = useMemo(() => routeOf(deposit, raises), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (!svg.current) return;
+    const s = new Stage(svg.current, PANEL, true, "rk");
+    stage.current = s;
+    const sizes = new ResizeObserver(() => s.resize());
+    sizes.observe(svg.current);
+    return () => {
+      sizes.disconnect();
+      s.dispose();
+    };
+  }, []);
+  useEffect(() => {
+    stage.current?.set(route, first.current);
+    first.current = false;
+  }, [route]);
+
+  const run = simulate(deposit, raises, true);
   return (
-    <section aria-labelledby="forecast">
-      <h2 id="forecast" className="text-title">
-        3. If they all closed as they stand now
-      </h2>
-      <ul className="mt-4 grid max-w-[58ch] gap-y-2">
-        {run.steps.map((s, i) => (
-          <li key={picks[i].address} className="tabular">
-            {s.deposit === 0n ? (
-              <>
-                {raiseName(picks[i])} would get nothing: nothing is left to roll in.
-              </>
-            ) : s.outcome === "failed" ? (
-              <>
-                {raiseName(picks[i])} would fall short of its minimum and send all{" "}
-                <span className="text-amber-deep">{money(s.deposit)}</span>{" "}
-                {i < run.steps.length - 1 ? `on to ${raiseName(picks[i + 1])}` : "back"}.
-              </>
-            ) : (
-              <>
-                {raiseName(picks[i])} would keep <span className="text-amber-deep">{money(s.invested)}</span>
-                {s.refund > 0n && i < run.steps.length - 1 ? (
-                  <>
-                    {" "}
-                    and send <span className="text-amber-deep">{money(s.refund)}</span> on to{" "}
-                    {raiseName(picks[i + 1])}.
-                  </>
-                ) : (
-                  "."
-                )}
-              </>
-            )}
-          </li>
-        ))}
-        <li className="tabular">
-          <span className="text-amber-deep">{money(run.home)}</span> would come back to you.
-        </li>
-      </ul>
-      <p className="mt-4 max-w-[56ch] text-slate">
-        Other backers can still join before each raise closes, so the final figures will differ. The program works
-        them out exactly when each raise closes.
-      </p>
-    </section>
+    <div id="forecast">
+      <svg ref={svg} className="route-art" viewBox="0 0 440 1" aria-hidden="true" />
+      {picks.length === 0 ? (
+        <p className="soft empty">Pick a raise to see where your money goes.</p>
+      ) : (
+        <>
+          <ul className="sr-only">
+            {run.steps.map((s, i) => (
+              <li key={picks[i].address}>
+                {s.deposit === 0n
+                  ? `${raiseName(picks[i])} would get nothing: nothing is left to roll in.`
+                  : s.outcome === "failed"
+                    ? `${raiseName(picks[i])} would fall short of its minimum and send all ${money(s.deposit)} ${i < run.steps.length - 1 ? `on to ${raiseName(picks[i + 1])}` : "back"}.`
+                    : `${raiseName(picks[i])} would keep ${money(s.invested)}${s.refund > 0n && i < run.steps.length - 1 ? ` and send ${money(s.refund)} on to ${raiseName(picks[i + 1])}` : ""}.`}
+              </li>
+            ))}
+            <li>{money(run.home)} would come back to you.</li>
+          </ul>
+          <p className="fine soft">
+            {picks.length > 1
+              ? "These are the figures if every raise closed as it stands now. Others can still join, so the final ones will differ."
+              : "If it closed as it stands now. Pick another raise and the refund rolls into it instead of coming home."}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
-const STAGE_TEXT: Record<Stage, string> = {
+const STAGE_TEXT: Record<SendStage, string> = {
   checking: "Checking it with devnet…",
   signing: "Approve it in your wallet…",
   sending: "Sending…",
@@ -344,10 +396,10 @@ function Deposit({
   signer: TransactionModifyingSigner;
   picks: RaiseView[];
   amount: bigint | null;
-  funds: { dollars: bigint; sol: bigint } | undefined;
+  funds: Funds | undefined;
   onDone: (signature: string) => void;
 }) {
-  const [stage, setStage] = useState<Stage>();
+  const [stage, setStage] = useState<SendStage>();
   const [problem, setProblem] = useState<{ text: string; signature?: string }>();
   const first = picks[0];
   const blocker =
@@ -366,7 +418,7 @@ function Deposit({
                 : undefined;
   const busy = stage !== undefined;
 
-  async function deposit() {
+  const deposit = useCallback(async () => {
     if (blocker || !amount) return;
     setProblem(undefined);
     try {
@@ -387,34 +439,24 @@ function Deposit({
     } finally {
       setStage(undefined);
     }
-  }
+  }, [blocker, amount, signer, picks, first, onDone]);
 
   return (
     <section aria-label="Deposit">
-      <button
-        type="button"
-        onClick={deposit}
-        disabled={Boolean(blocker) || busy}
-        className="inline-flex min-h-12 items-center rounded-[2px] bg-ink px-6 text-body text-porcelain hover:bg-slate disabled:cursor-not-allowed disabled:bg-pewter disabled:text-ink"
-      >
+      <button type="button" onClick={deposit} disabled={Boolean(blocker) || busy} className="btn n">
         {amount && first && !blocker ? `Deposit ${money(amount)} into ${raiseName(first)}` : "Deposit"}
       </button>
-      <div className="mt-3 max-w-[56ch]">
+      <div className="fine">
         {busy ? (
           <Notice>{STAGE_TEXT[stage]}</Notice>
         ) : problem ? (
           <Notice tone="problem">
-            {problem.text}{" "}
-            {problem.signature && (
-              <a href={explorer.tx(problem.signature)} className="underline underline-offset-[0.24em]">
-                See it on Solana Explorer
-              </a>
-            )}
+            {problem.text} {problem.signature && <a href={explorer.tx(problem.signature)}>See it on Solana Explorer</a>}
           </Notice>
         ) : blocker ? (
-          <p className="text-slate">{blocker}</p>
+          <p className="soft">{blocker}</p>
         ) : (
-          <p className="text-slate">
+          <p className="soft">
             One signature.{" "}
             {picks.length > 1
               ? `Whatever ${raiseName(first)} can’t take rolls into ${raiseName(picks[1])} when it closes, with no second signature.`
@@ -428,21 +470,19 @@ function Deposit({
 
 function Done({ signature, amount, first }: { signature: string; amount: bigint; first: string }) {
   return (
-    <section aria-labelledby="done" className="mt-12">
-      <h2 id="done" className="text-title" tabIndex={-1} ref={(el) => el?.focus()}>
-        Your <span className="tabular text-amber-deep">{money(amount)}</span> is in {first}.
+    <section aria-labelledby="done" className="done">
+      <h2 id="done" tabIndex={-1} ref={(el) => el?.focus()}>
+        Your <span className="mine n">{money(amount)}</span> is in {first}.
       </h2>
-      <p className="mt-4 max-w-[56ch]">
-        When {first} closes, whatever it can&rsquo;t take moves into your next pick, with no second signature from
-        you. Anyone can trigger that step: the Overflow bot does it while it runs, and My picks has a button for it.
+      <p>
+        When {first} closes, whatever it can&rsquo;t take moves into your next pick, with no second signature from you. Anyone can
+        trigger that step: the Overflow bot does it while it runs, and My picks has a button for it.
       </p>
-      <div className="mt-8 flex flex-wrap items-center gap-x-9 gap-y-4">
-        <a href="/route" className="inline-flex min-h-12 items-center rounded-[2px] bg-ink px-6 text-body text-porcelain hover:bg-slate">
+      <div className="acts">
+        <a href="/route" className="btn">
           See my picks
         </a>
-        <a href={explorer.tx(signature)} className="py-2.5 underline decoration-1 underline-offset-[0.24em] hover:decoration-2">
-          See the deposit on Solana Explorer
-        </a>
+        <a href={explorer.tx(signature)}>See the deposit on Solana Explorer</a>
       </div>
     </section>
   );

@@ -75,7 +75,7 @@ try {
       after.push([what, await page.js(rows)]);
       if (what === "tick the first") {
         check(await page.js(shown(0, "Your first pick")), `"Your first pick" shows on the ticked row`);
-        check(await page.js(shown(1, "Closes at the same moment as one of your picks.")), "its twin shows the clash note");
+        check(await page.js(shown(1, "Closes with one of your picks.")), "its twin shows the clash note");
       }
     }
     for (const [what, now] of after) check(now === before, `${what}: all ${count} rows stay where they were`);
