@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/share";
 import { RaisesBoard } from "./RaisesBoard";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Raises: Overflow",
   description: "Test raises on Meteora’s presale program on devnet, with their caps, what’s been offered and when they close.",
-};
+  path: "/raises",
+});
 
 export default function RaisesPage() {
   return (

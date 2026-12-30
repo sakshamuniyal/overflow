@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/share";
 import { MyPicks } from "./MyPicks";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "My picks: Overflow",
   description: "Where your test money is now, what happens next, and links to every step on Solana Explorer.",
-};
+  path: "/route",
+});
 
 export default function RoutePage() {
   return (

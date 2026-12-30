@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { HOME, SITE_URL, pageMetadata } from "@/lib/share";
 import "./globals.css";
 
 const ysabeau = localFont({
@@ -9,11 +10,7 @@ const ysabeau = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Overflow: your refund funds the next founder",
-  description:
-    "Deposit once and rank up to three Meteora raises. When one is oversubscribed, your refund rolls into your next pick. Devnet, test money only.",
-};
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL), ...pageMetadata(HOME) };
 
 export const viewport: Viewport = {
   themeColor: "#F1F2F0",
