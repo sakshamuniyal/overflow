@@ -10,7 +10,7 @@ import { bowl, reducedMotion } from "@/lib/glass";
 import { explorer, fetchRaises, type RaiseView, SendError, sendWithWallet, solOf, type Stage as SendStage, testDollarsOf } from "@/lib/chain";
 import { amountText, clock, duration, money } from "@/lib/format";
 import { useChainNow, usePoll } from "@/lib/hooks";
-import { noneOpen, offeredLine, phaseOf, raiseName } from "@/lib/raises";
+import { noneOpen, offeredLine, phaseOf, raiseName, starterPair } from "@/lib/raises";
 import { type Cascade, routeOf, Stage } from "@/lib/stage";
 
 const MOST = 3;
@@ -103,6 +103,14 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
         ) : (
           <>
             {raisesError ? <Notice tone="problem">Devnet stopped answering, so these figures may be out of date. The page keeps trying.</Notice> : null}
+            <Starter
+              pair={picks.length === 0 ? starterPair(open, now!, amount) : undefined}
+              onPick={([a, b]) => {
+                setRefused(undefined);
+                setPicked([a.address, b.address]);
+                document.querySelector<HTMLInputElement>(`main fieldset input[value="${a.address}"]`)?.focus();
+              }}
+            />
             <fieldset className="opts">
               <legend className="sr-only">Raises open now, closing soonest first. Pick up to three.</legend>
               {open.map((r) => (
@@ -139,6 +147,30 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
         }}
       />
       {!result && <JumpBar count={picks.length} panel={panel} />}
+    </div>
+  );
+}
+
+/**
+ * Before anything is picked: two raises for someone new to try, the first over
+ * its cap and the second short of its minimum, which the refund would lift.
+ * It leaves the amount alone. Once it has shown, it keeps its space when it
+ * hides, so the rows below never move.
+ */
+function Starter({ pair, onPick }: { pair: [RaiseView, RaiseView] | undefined; onPick: (pair: [RaiseView, RaiseView]) => void }) {
+  const [last, setLast] = useState(pair);
+  if (pair && (pair[0].address !== last?.[0].address || pair[1].address !== last?.[1].address)) setLast(pair);
+  const said = pair ?? last;
+  if (!said) return null;
+  const hidden = !pair;
+  return (
+    <div className={`starter${hidden ? " hide" : ""}`} aria-hidden={hidden || undefined} data-starter>
+      <p>
+        New here? Try {raiseName(said[0])}, then {raiseName(said[1])}
+      </p>
+      <button type="button" className="btn" disabled={hidden} onClick={() => pair && onPick(pair)}>
+        Pick these two
+      </button>
     </div>
   );
 }
@@ -198,7 +230,7 @@ function Row({
   const art = useMemo(() => bowl({ x: 56, y: 12, r: 50, o: Math.min(1, Number(r.offered) / Number(r.cap)), over: Number(r.offered) / Number(r.cap) }), [r.offered, r.cap]);
   return (
     <label className={`opt${chosen ? " on" : ""}${clash ? " off" : ""}`}>
-      <input type="checkbox" checked={chosen} disabled={clash} onChange={onToggle} />
+      <input type="checkbox" value={r.address} checked={chosen} disabled={clash} onChange={onToggle} />
       <svg viewBox="0 0 112 70" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
       <span>
         <b>{raiseName(r)}</b>{" "}

@@ -1325,6 +1325,24 @@ input[type="range"]:focus-visible {
   min-height: 1.5em;
   margin-top: var(--s2);
 }
+/* "New here? Try…": above the rows until anything is picked. */
+.starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+}
+.starter p {
+  margin: 0;
+  font-size: var(--t1);
+}
+.starter .btn {
+  min-height: 48px;
+  font-size: 18px;
+  padding: 0 var(--s3);
+}
 /* "Connect a wallet" is the panel's button until a wallet is connected: porcelain on ink, like Deposit, with room above it.
    Its menu keeps its own ink on white. */
 .panel .connect {

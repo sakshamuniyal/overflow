@@ -1,4 +1,4 @@
-import { refundOf } from "@overflow/math";
+import { refundOf, simulate } from "@overflow/math";
 import type { RaiseView } from "./chain";
 import { duration, money, when } from "./format";
 
@@ -65,4 +65,25 @@ export function offeredLine(r: RaiseView): string {
   if (r.offered > r.cap) return `${offered} offered for a ${cap} cap, ${times(r.offered, r.cap)} times over.`;
   if (r.offered < r.minimum) return `${offered} of the ${min} it needs.`;
   return `${offered} offered for a ${cap} cap, past its ${min} goal.`;
+}
+
+/** The first of a starter pair needs this long left: time to read, connect and sign. */
+const STARTER_LEAD = 5 * 60;
+const asMath = (r: RaiseView) => ({ cap: r.cap, minimum: r.minimum, others: r.offered });
+
+/**
+ * Two raises to try for someone new: the open raise over its cap that closes
+ * soonest, with at least five minutes left, then the next to close after it
+ * that is short of its minimum and would reach it once this deposit's refund
+ * rolls in, worked out with simulate(). Undefined when no pair fits.
+ */
+export function starterPair(open: RaiseView[], now: number, deposit: bigint | null): [RaiseView, RaiseView] | undefined {
+  if (deposit === null || deposit <= 0n) return undefined;
+  const byClose = [...open].sort((a, b) => a.end - b.end);
+  const first = byClose.find((r) => r.offered > r.cap && r.end - now >= STARTER_LEAD);
+  if (!first) return undefined;
+  const second = byClose.find(
+    (r) => r.end > first.end && r.offered < r.minimum && simulate(deposit, [asMath(first), asMath(r)], true).steps[1].outcome !== "failed"
+  );
+  return second ? [first, second] : undefined;
 }
