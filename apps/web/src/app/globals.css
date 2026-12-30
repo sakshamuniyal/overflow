@@ -1025,6 +1025,21 @@ input[type="range"]:focus-visible {
 .site-footer p {
   max-width: 60ch;
 }
+/* Each link is its own tap target, at least 44 px tall. */
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  margin: 0 0 var(--s2);
+  padding: 0;
+  list-style: none;
+}
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+}
 
 @media (max-width: 900px) {
   .w {
