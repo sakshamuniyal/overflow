@@ -144,7 +144,7 @@ Tick an item only after running it and seeing it pass. **ASK** marks a point whe
 - [x] GitHub Actions: Rust format and lint, program tests, typecheck, web build, browser test of the full route, secret scan. All in `.github/workflows/ci.yml` and green, with two left out by the owner's decision: the format check waits until after the hackathon (a reformat changes the deployed bytes), and the browser test job stays skipped without an `E2E_WALLET_KEY` secret
 - [x] Keyboard, contrast, phone layout and loading speed checked; failures fixed (the phone header wrapped below 390 px with a wallet connected)
 - [x] Vercel preview deployed, link sent: https://overflow-app-nine.vercel.app (its own Vercel project, `overflow-app`, root `apps/web`; the live project is untouched)
-- [ ] **ASK:** owner approves before merging to `main` or changing the live site; both current addresses keep working
+- [x] **ASK:** owner approves before merging to `main` or changing the live site; both current addresses keep working (approved Wed 30 Dec for one address: https://overflow-raise.vercel.app moved to the new site, https://overflow-brown.vercel.app kept on the first, nothing merged to `main`)
 - [x] README, docs/DEVELOPMENT.md and docs updated, with known limits and "unaudited" (README rewritten for this branch, with the `v0-anchor` warning kept)
 
 If time runs short, cut in this order: bot hosting, page transitions, the scroll story. Never cut security checks or tests.

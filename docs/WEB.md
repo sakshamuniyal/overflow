@@ -1,6 +1,6 @@
 # Website spec
 
-`web/` is the website: plain HTML pages built with Vite and TypeScript, no React, no backend, usable on a phone. It is live at https://overflow-brown.vercel.app, and every push to `main` redeploys it on Vercel (project root directory: `web`).
+`web/` is the website: plain HTML pages built with Vite and TypeScript, no React, no backend, usable on a phone. It was the live site until Wed 30 Dec 2026, when https://overflow-raise.vercel.app moved to the new site in `apps/web`. It stays up as a backup at https://overflow-brown.vercel.app, and every push to `main` redeploys it on Vercel (project `overflow`, root directory `web`).
 
 **Design rule:** amber `#D8860B` only ever means the backer's own money. Everything else is ink, grey or porcelain. The typeface is Ysabeau (open licence), served from `web/public/fonts`. Brand files for posts (logos, banner, link preview, screenshots) are in `marketing/`.
 

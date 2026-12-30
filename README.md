@@ -23,7 +23,7 @@ Built on [Meteora's Presale Vault](https://docs.meteora.ag/helper-products/presa
 4. The tokens you bought and anything left over can only go back to your wallet. You can stop whenever you like: money not yet spent comes back to you.
 
 ## Try it
-**Website:** https://overflow-brown.vercel.app
+**Website:** https://overflow-raise.vercel.app
 
 ```bash
 pnpm install
