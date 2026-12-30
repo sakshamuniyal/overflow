@@ -51,6 +51,8 @@
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --face: var(--font-ysabeau), Optima, "Gill Sans", sans-serif;
+  /* The header's height on wide screens: the hero fills the rest of the first screen. */
+  --head: 89px;
 }
 
 @layer base {
@@ -346,6 +348,27 @@
 .hero figure {
   margin: 0;
   position: relative;
+}
+/*
+ * Wide screens: the hero fills the first screen, so the dark band starts at
+ * its bottom edge or below. The drawing grows into the right margin on very
+ * wide screens (--bleed) but never taller than the screen allows, and never
+ * under 520 px. Its right edge stays put, so the stream down the page keeps
+ * its line to the "Back to you" bowl; the headline keeps the left edge.
+ */
+@media (min-width: 901px) {
+  .hero {
+    min-height: calc(100svh - var(--head));
+    padding: var(--s2) 0 var(--s6);
+    align-content: center;
+  }
+  .hero figure {
+    --bleed: clamp(0px, calc((100vw - 1240px) / 2 - 89px), 200px);
+    --fig: max(520px, min(calc(100% + var(--bleed)), calc((100svh - 215px) * 1.287)));
+    width: var(--fig);
+    margin-left: calc(100% + var(--bleed) - var(--fig));
+    justify-self: start;
+  }
 }
 /* Below the drawing, outside the grid's centring, so the words sit level with the bowls. */
 .hero figcaption {

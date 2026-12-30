@@ -82,7 +82,9 @@ export function HomeFall() {
       div.classList.toggle("landed", y > end - 6);
     };
 
-    const goal = () => clamp(window.scrollY + window.innerHeight * 0.72 - (home.getBoundingClientRect().top + window.scrollY), top + 10, end);
+    /** How far down the page the stream reaches: before any scrolling, off the bottom of the screen. */
+    const goal = () =>
+      clamp(Math.max(window.scrollY + window.innerHeight * 0.72, window.innerHeight) - (home.getBoundingClientRect().top + window.scrollY), top + 10, end);
 
     const dishLoop = () => {
       if (stopDish || calm) return;
