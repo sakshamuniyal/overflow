@@ -8,7 +8,17 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { animate, Pen, reducedMotion, scaleOf, Spring } from "@/lib/glass";
-import { HERO_END, HERO_STEPS, HERO_STORY, HERO_VIEWBOX, HERO_WIDTH, heroFrame, type HeroLayout, TRICKLE_AT } from "@/lib/hero";
+import {
+  HERO_END,
+  HERO_STEPS,
+  HERO_STORY,
+  HERO_VIEWBOX,
+  HERO_WIDTH,
+  heroFrame,
+  trickleHasReachedLip,
+  type HeroLayout,
+  TRICKLE_AT,
+} from "@/lib/hero";
 
 /** The server's pictures: the first moment and the settled one, at the narrowest width each layout is drawn at. */
 const SERVER_SCALE: Record<HeroLayout, number> = { wide: 468 / 760, narrow: 278 / 640 };
@@ -19,7 +29,7 @@ function still(layout: HeroLayout) {
 }
 const STILL = { wide: still("wide"), narrow: still("narrow") };
 
-/** Tells the stream down the page that the pour has started over, or that the trickle has left Raise B. */
+/** Tells the stream down the page that the pour has started over, or that the trickle reached Raise B's lip. */
 export const HERO_EVENT = "overflow:hero";
 const tell = (phase: "start" | "trickle" | "settled") => window.dispatchEvent(new CustomEvent(HERO_EVENT, { detail: phase }));
 
@@ -79,11 +89,11 @@ export function HeroPour({ explorer }: { explorer: string }) {
         tipB.v = -34;
       }
       const moving = tipA.step(dt) || tipB.step(dt);
-      if (!trickled && t > TRICKLE_AT) {
+      if (onScreen) paint(t, { a: tipA.x, b: tipB.x });
+      if (!trickled && t > TRICKLE_AT && trickleHasReachedLip(t - TRICKLE_AT)) {
         trickled = true;
         tell("trickle");
       }
-      if (onScreen) paint(t, { a: tipA.x, b: tipB.x });
       if (t > HERO_END && !moving) {
         paint(99);
         return false;

@@ -51,6 +51,8 @@ export const TRICKLE_AT = 3.5;
 export const HERO_END = 6.2;
 /** Where the stream down the page leaves the drawing, in its units. */
 export const HERO_LIP = { x: B.x + B.r + 5, y: B.y + 60 };
+const TRICKLE_HEAD_START = 20;
+export const trickleHasReachedLip = (elapsed: number) => fallen(elapsed) + TRICKLE_HEAD_START >= HERO_LIP.y - B.y;
 
 export type HeroLayout = "wide" | "narrow";
 export const HERO_VIEWBOX: Record<HeroLayout, string> = { wide: "0 0 760 590", narrow: "40 0 640 590" };
@@ -96,7 +98,7 @@ export function heroFrame(pen: Pen, t: number, layout: HeroLayout, tilt: Tilt = 
     if (g > 0.01) into = bead(A.x, -6 + 4 * smooth((t - 0.95) / 0.3), g);
   } else if (t < d1 + 0.5) into = drop(pen, A.x, t < d1 ? -10 : -10 + fallen(t - d1), Math.min(sA, -10 + fallen(t - d0)), w);
   const out = t > o0 ? pour(pen, A.x, A.y, A.r, sB, w, fallen(t - o0) + 30) : "";
-  const trickle = t > TRICKLE_AT ? pour(pen, B.x, B.y, B.r, B.y + 66, 7, fallen(t - TRICKLE_AT) + 20) : "";
+  const trickle = t > TRICKLE_AT ? pour(pen, B.x, B.y, B.r, B.y + 66, 7, fallen(t - TRICKLE_AT) + TRICKLE_HEAD_START) : "";
   const seen = (at: number) => smooth((t - at) / 0.5);
 
   const reached = pb > 0.55;
