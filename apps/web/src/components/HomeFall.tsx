@@ -63,6 +63,7 @@ export function HomeFall() {
       const s = h.width / HERO_WIDTH[layout];
       x = h.left - m.left + (HERO_LIP.x - (layout === "narrow" ? 40 : 0)) * s;
       top = h.top - m.top + HERO_LIP.y * s;
+      div.style.setProperty("--stream-unit", `${s}px`);
       const d = p.dish.getBoundingClientRect();
       const k = d.width / DISH.W;
       dishX = (x - (d.left - m.left)) / k;

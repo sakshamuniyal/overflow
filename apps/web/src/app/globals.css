@@ -517,21 +517,21 @@ html:not([data-motion]) [data-pour] .start {
   opacity: 0;
   position: absolute;
   z-index: 3;
-  width: calc(7 * var(--u));
-  margin-left: calc(-3.5 * var(--u));
+  width: calc(7 * var(--stream-unit, var(--u)));
+  margin-left: calc(-3.5 * var(--stream-unit, var(--u)));
   transform-origin: top;
   pointer-events: none;
-  border-radius: 0 0 calc(4 * var(--u)) calc(4 * var(--u));
+  border-radius: 0 0 calc(4 * var(--stream-unit, var(--u))) calc(4 * var(--stream-unit, var(--u)));
   background: linear-gradient(90deg, #f6be5e, #e0920f 55%, #c97a06);
 }
 .fall::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: calc(-5 * var(--u));
-  width: calc(13 * var(--u));
-  height: calc(17 * var(--u));
-  margin-left: calc(-6.5 * var(--u));
+  bottom: calc(-5 * var(--stream-unit, var(--u)));
+  width: calc(13 * var(--stream-unit, var(--u)));
+  height: calc(17 * var(--stream-unit, var(--u)));
+  margin-left: calc(-6.5 * var(--stream-unit, var(--u)));
   border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
   background: radial-gradient(circle at 35% 35%, #fad08a, #e0920f 60%, #b96c02);
 }
@@ -729,6 +729,17 @@ input[type="range"]:focus-visible {
   height: auto;
   /* A raise over its cap domes above the rim and spills past the lip. */
   overflow: visible;
+}
+@media (min-width: 901px) {
+  .near .cap:not(.big) {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .near .cap:not(.big) .cap-links {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 }
 .cap {
   padding-top: var(--s3);
@@ -1155,10 +1166,6 @@ input[type="range"]:focus-visible {
   }
   .bars i:first-child {
     width: 4px;
-  }
-  .fall {
-    width: 5px;
-    margin-left: -2.5px;
   }
   /* One column: each bowl, then its own caption right under it. */
   .near {

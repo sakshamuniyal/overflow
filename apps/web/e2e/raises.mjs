@@ -1,5 +1,5 @@
-// Raises: on narrow screens every bowl is followed straight away by its own
-// caption (at 390 and 320 px), and on a wide one every bowl has its caption.
+// Raises: on narrow screens each bowl is followed by its caption; on wide
+// screens, the smaller raises' captions and actions line up.
 //
 //   BASE_URL=http://localhost:3000 node apps/web/e2e/raises.mjs
 //
@@ -19,7 +19,7 @@ const layout = `JSON.stringify([...document.querySelectorAll('.near [data-cup], 
 }))`;
 
 try {
-  for (const width of [390, 320, 1280]) {
+  for (const width of [390, 320, 1280, 1864]) {
     step(`bowls and captions at ${width} px`);
     const page = await open({ width: Math.max(width, 500), height: 900 });
     if (width < 500) await page.cdp("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -39,6 +39,16 @@ try {
         const across = Math.min(cup.right, cap.right) - Math.max(cup.left, cap.left);
         check(next === cap && gap >= -1 && gap < 60 && across > 0, `${cap.name ?? cup.cup}: its caption is directly under its bowl (${Math.round(gap)} px below)`);
       }
+    } else if (width >= 1280) {
+      const actions = JSON.parse(await page.js(`JSON.stringify([...document.querySelectorAll('.near .cap:not(.big) .cap-links')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, display: getComputedStyle(el).display, children: [...el.children].map((child) => {
+          const box = child.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        }) };
+      }))`));
+      check(actions.length === Math.max(0, cups.length - 1) && Math.max(...actions.map((a) => a.top)) - Math.min(...actions.map((a) => a.top)) < 1, "the smaller raises' action groups align");
+      check(actions.every((a) => a.display === "grid" && a.children.every((child, i) => i === 0 || child.top >= a.children[i - 1].bottom - 1)), "each smaller raise's actions use separate rows");
     }
     const wide = await page.js("document.documentElement.scrollWidth");
     check(wide <= width, `no sideways scroll (${wide} px)`);

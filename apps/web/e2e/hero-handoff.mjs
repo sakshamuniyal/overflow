@@ -1,4 +1,4 @@
-// The stream down the page starts only once the pour from Raise B reaches its lip.
+// The stream down the page starts at Raise B's lip and matches the pour's width.
 //
 //   BASE_URL=http://localhost:3000 node apps/web/e2e/hero-handoff.mjs
 //
@@ -11,47 +11,62 @@ const check = (ok, what) => {
   if (!ok) failed = true;
 };
 
-const page = await open({ width: 1280, height: 1000 });
 try {
-  step("the stream handoff at Raise B's lip");
-  await page.cdp("Page.addScriptToEvaluateOnNewDocument", {
-    source: `
-      window.__heroHandoff = null;
-      window.addEventListener("overflow:hero", (event) => {
-        if (event.detail !== "trickle") return;
-        const svg = document.querySelector(".art-wide");
-        const path = [...svg.querySelectorAll("path")].find((p) => {
-          const r = p.getBBox();
-          return r.x > 640 && r.x < 670 && r.width >= 35 && r.width <= 50 && r.height > 45;
-        });
-        if (!path) {
-          window.__heroHandoff = { missing: true };
-          return;
-        }
-        const box = path.getBBox();
-        const scale = svg.getBoundingClientRect().width / 760;
-        window.__heroHandoff = {
-          streamBottom: svg.getBoundingClientRect().top + (box.y + box.height) * scale
-        };
+  for (const width of [1280, 390]) {
+    step(`the stream handoff at ${width} px`);
+    const page = await open({ width: Math.max(width, 500), height: 1000 });
+    try {
+      if (width < 500) await page.cdp("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 2, mobile: true });
+      await page.cdp("Page.addScriptToEvaluateOnNewDocument", {
+        source: `
+          window.__heroHandoff = null;
+          window.addEventListener("overflow:hero", (event) => {
+            if (event.detail !== "trickle") return;
+            const svg = [...document.querySelectorAll("[data-pour] svg")].find((el) => el.getClientRects().length);
+            const path = [...svg.querySelectorAll("path")].find((p) => {
+              const r = p.getBBox();
+              return r.x > 640 && r.x < 670 && r.width >= 35 && r.width <= 50 && r.height > 45;
+            });
+            if (!path) {
+              window.__heroHandoff = { missing: true };
+              return;
+            }
+            const box = path.getBBox();
+            const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+            window.__heroHandoff = {
+              streamBottom: svg.getBoundingClientRect().top + (box.y + box.height) * scale,
+              streamWidth: 7 * scale
+            };
+          });
+        `,
       });
-    `,
-  });
-  await page.go("/");
-  await page.until("the handoff", "Boolean(window.__heroHandoff)", 10_000);
-  const handoff = JSON.parse(await page.js("JSON.stringify(window.__heroHandoff)"));
-  check(!handoff.missing, "found the outgoing stream from Raise B");
-  if (!handoff.missing) {
-    await page.until("the continuing stream", "Number(document.querySelector('.fall')?.style.opacity) > 0", 5_000);
-    const fallTop = await page.js("document.querySelector('.fall').getBoundingClientRect().top");
-    const gap = fallTop - handoff.streamBottom;
-    check(gap <= 1, `the streams touch or overlap (${gap.toFixed(1)} px gap)`);
+      await page.go("/");
+      await page.until("the handoff", "Boolean(window.__heroHandoff)", 10_000);
+      const handoff = JSON.parse(await page.js("JSON.stringify(window.__heroHandoff)"));
+      check(!handoff.missing, "found the outgoing stream from Raise B");
+      if (!handoff.missing) {
+        await page.until("the continuing stream", "Number(document.querySelector('.fall')?.style.opacity) > 0", 5_000);
+        await page.until("the stream at rest", "document.querySelector('.fall')?.style.transform === 'scaleX(1)'", 5_000);
+        const flow = await page.js(`(() => {
+          const el = document.querySelector('.fall');
+          return {
+            top: el.getBoundingClientRect().top,
+            width: parseFloat(getComputedStyle(el).width)
+          };
+        })()`);
+        const gap = flow.top - handoff.streamBottom;
+        const widthDiff = Math.abs(flow.width - handoff.streamWidth);
+        check(gap <= 1, `the streams touch or overlap (${gap.toFixed(1)} px gap)`);
+        check(widthDiff <= 0.2, `the page stream matches the pour's width (${widthDiff.toFixed(2)} px difference)`);
+      }
+      check(page.problems.length === 0, "no page errors");
+    } finally {
+      await page.close();
+    }
   }
-  check(page.problems.length === 0, "no page errors");
 } catch (e) {
   failed = true;
   console.error(`FAILED. ${e.message}`);
-} finally {
-  await page.close();
 }
 
 console.log(failed ? "Hero handoff: FAILED." : "Hero handoff: passed.");

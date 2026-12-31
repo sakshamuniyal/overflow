@@ -67,7 +67,8 @@ E2E_WALLET=/path/to/throwaway.json node apps/web/e2e/busy-devnet.mjs  # My picks
 node apps/web/e2e/rank-raises.mjs   # ticking a raise never moves the rows (1280, 390, 320 px); with E2E_WALLET under $20,000, also the test-money button
 node apps/web/e2e/starter.mjs       # "New here? Try Raise X, then Raise Y": the pair, "Pick these two", and no pair at $1,000; the rows never move
 node apps/web/e2e/menu.mjs          # the phone header and menu at 320 and 390 px: open, close four ways, connect inside it, go to My picks
-node apps/web/e2e/hero-handoff.mjs  # the stream from Raise B connects to the one down the page
+node apps/web/e2e/raises.mjs        # every bowl has a caption at 390 and 320 px; smaller actions line up at 1280 and 1864 px
+node apps/web/e2e/hero-handoff.mjs  # the stream handoff connects and matches widths at desktop and phone sizes
 
 # Full rehearsal on your own machine (two terminals; the validator is the 4.5 one, like devnet)
 pnpm local:validator
