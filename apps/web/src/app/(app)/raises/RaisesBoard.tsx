@@ -104,7 +104,7 @@ function Cup({ r, i }: { r: RaiseView; i: number }) {
     });
   };
   return (
-    <div className={`cup${i ? "" : " big"}`} data-cup={r.address} style={{ gridRow: 1, gridColumn: i + 1, paddingBottom: i * 17 }} onPointerEnter={sway} aria-hidden="true">
+    <div className={`cup${i ? "" : " big"}`} data-cup={r.address} style={{ gridRow: 1, gridColumn: i + 1, paddingBottom: `calc(${i * 17} * var(--u))` }} onPointerEnter={sway} aria-hidden="true">
       <svg ref={svg} viewBox="0 0 420 262" dangerouslySetInnerHTML={{ __html: cupArt(r) }} />
     </div>
   );

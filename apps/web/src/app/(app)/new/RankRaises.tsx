@@ -46,6 +46,16 @@ export function RankRaises({ intro }: { intro: React.ReactNode }) {
   const [result, setResult] = useState<{ signature: string; amount: bigint; first: string }>();
   const panel = useRef<HTMLDivElement>(null);
 
+  // On wide screens the panel stays in view while the rows scroll. When it is taller than the window
+  // it stays by its foot, so the deposit button is on screen: the styles need its height for that.
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const sized = new ResizeObserver(() => el.style.setProperty("--tall", `${el.offsetHeight}px`));
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
+
   useEffect(() => {
     const pick = new URLSearchParams(window.location.search).get("pick");
     if (pick) setPicked([pick as Address]);

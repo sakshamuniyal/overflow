@@ -33,31 +33,45 @@
   --text-title--line-height: 1.15;
 }
 
+/*
+ * One unit for every size below. The design is drawn for a 1440 px window, and
+ * up to that width a unit is exactly 1 px. On wider windows it grows with the
+ * width, so a large screen shows the same page, larger, instead of the same
+ * page with wider margins. Past 1920 px it grows more slowly, so text on a big
+ * monitor does not shout. The height keeps the hero on the first screen when a
+ * window is wide but short. Hairlines (2 px and under) stay as they are.
+ */
+:root {
+  --u: clamp(1px, min(100vw / 1440, 0.533px + 0.0417vw, 100svh / 740), 2.2px);
+}
+
 /* Type and space both step by the golden ratio. */
 :root {
-  --t0: 16px;
-  --t1: 19px;
-  --t2: 30px;
-  --t3: 48px;
-  --t4: 78px;
-  --s1: 8px;
-  --s2: 13px;
-  --s3: 21px;
-  --s4: 34px;
-  --s5: 55px;
-  --s6: 89px;
-  --s7: 144px;
-  --lift: 0 1px 1px rgba(26, 33, 30, 0.05), 0 21px 34px -21px rgba(26, 33, 30, 0.38);
+  --t0: calc(16 * var(--u));
+  --t1: calc(19 * var(--u));
+  --t2: calc(30 * var(--u));
+  --t3: calc(48 * var(--u));
+  --t4: calc(78 * var(--u));
+  --s1: calc(8 * var(--u));
+  --s2: calc(13 * var(--u));
+  --s3: calc(21 * var(--u));
+  --s4: calc(34 * var(--u));
+  --s5: calc(55 * var(--u));
+  --s6: calc(89 * var(--u));
+  --s7: calc(144 * var(--u));
+  --lift: 0 1px 1px rgba(26, 33, 30, 0.05), 0 calc(21 * var(--u)) calc(34 * var(--u)) calc(-21 * var(--u)) rgba(26, 33, 30, 0.38);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --face: var(--font-ysabeau), Optima, "Gill Sans", sans-serif;
   /* The header's height on wide screens: the hero fills the rest of the first screen. */
-  --head: 89px;
+  --head: calc(89 * var(--u));
 }
 
 @layer base {
   html {
     color-scheme: only light;
+    /* rem follows the same unit, and still follows the visitor's own text size when that is larger. */
+    font-size: max(100%, calc(16 * var(--u)));
     -webkit-text-size-adjust: 100%;
   }
   * {
@@ -86,11 +100,11 @@
     text-wrap: balance;
   }
   h1 {
-    font-size: clamp(50px, 5.42vw, 78px);
+    font-size: clamp(calc(50 * var(--u)), 5.42vw, calc(78 * var(--u)));
     line-height: 0.98;
   }
   h2 {
-    font-size: clamp(38px, 4.4vw, 64px);
+    font-size: clamp(calc(38 * var(--u)), 4.4vw, calc(64 * var(--u)));
   }
   h3 {
     font-size: var(--t2);
@@ -112,8 +126,8 @@
   }
   :focus-visible {
     outline: 2px solid currentColor;
-    outline-offset: 4px;
-    border-radius: 3px;
+    outline-offset: calc(4 * var(--u));
+    border-radius: calc(3 * var(--u));
   }
   /* A heading the page moves focus to, so a screen reader reads it: not a control, so no ring. */
   [tabindex="-1"]:focus {
@@ -160,13 +174,13 @@
 
 /* The page column. */
 .w {
-  width: min(1240px, 100% - 110px);
+  width: min(calc(1240 * var(--u)), 100% - calc(110 * var(--u)));
   margin-inline: auto;
   position: relative;
 }
 /* Content that stays clear of the stream down the right edge. */
 .in {
-  max-width: calc(100% - 100px);
+  max-width: calc(100% - calc(100 * var(--u)));
 }
 
 /* The background light, which drifts a little as the page scrolls. */
@@ -195,16 +209,16 @@
 }
 .nav .brand {
   display: flex;
-  gap: 12px;
+  gap: calc(12 * var(--u));
   align-items: center;
-  font-size: 27px;
+  font-size: calc(27 * var(--u));
   margin-right: auto;
   text-decoration: none;
-  min-height: 44px;
+  min-height: calc(44 * var(--u));
 }
 .nav .brand svg {
-  height: 29px;
-  width: 35px;
+  height: calc(29 * var(--u));
+  width: calc(35 * var(--u));
 }
 .nav .links {
   display: flex;
@@ -212,8 +226,8 @@
 }
 .nav .links a {
   text-decoration: none;
-  font-size: 18px;
-  padding: 10px 0;
+  font-size: calc(18 * var(--u));
+  padding: calc(10 * var(--u)) 0;
   position: relative;
 }
 .nav .links a::after {
@@ -221,7 +235,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 6px;
+  bottom: calc(6 * var(--u));
   height: 2px;
   background: currentColor;
   transform: scaleX(0);
@@ -245,9 +259,9 @@
 .menu-button {
   position: relative;
   display: block;
-  width: 48px;
-  height: 48px;
-  margin-right: -12px;
+  width: calc(48 * var(--u));
+  height: calc(48 * var(--u));
+  margin-right: calc(-12 * var(--u));
   padding: 0;
   border: 0;
   background: none;
@@ -256,24 +270,24 @@
 /* Two lines that turn into a cross. */
 .menu-button span {
   position: absolute;
-  left: 12px;
-  width: 24px;
+  left: calc(12 * var(--u));
+  width: calc(24 * var(--u));
   height: 2px;
   border-radius: 1px;
   background: var(--color-ink);
   transition: transform 0.3s var(--out);
 }
 .menu-button span:first-child {
-  top: 19px;
+  top: calc(19 * var(--u));
 }
 .menu-button span:last-child {
-  top: 27px;
+  top: calc(27 * var(--u));
 }
 .menu-button[aria-expanded="true"] span:first-child {
-  transform: translateY(4px) rotate(45deg);
+  transform: translateY(calc(4 * var(--u))) rotate(45deg);
 }
 .menu-button[aria-expanded="true"] span:last-child {
-  transform: translateY(-4px) rotate(-45deg);
+  transform: translateY(calc(-4 * var(--u))) rotate(-45deg);
 }
 /* Catches a tap outside the menu, so it closes without also pressing what is under it. */
 .menu-shade {
@@ -286,7 +300,7 @@
   left: 0;
   right: 0;
   z-index: 2;
-  max-height: calc(100dvh - 60px);
+  max-height: calc(100dvh - calc(60 * var(--u)));
   overflow-y: auto;
   padding: var(--s1) 0 var(--s4);
   background: var(--color-white);
@@ -299,7 +313,7 @@
 @keyframes menu-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(calc(-8 * var(--u)));
   }
 }
 .menu-panel nav {
@@ -308,7 +322,7 @@
 .menu-panel nav a {
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: calc(56 * var(--u));
   font-size: var(--t2);
   font-weight: 350;
   text-decoration: none;
@@ -357,13 +371,13 @@ html[data-menu="open"] .site-header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 55px;
+  min-height: calc(55 * var(--u));
   padding: 0 var(--s4);
   border: 0;
-  border-radius: 4px;
+  border-radius: calc(4 * var(--u));
   background: var(--color-ink);
   color: var(--color-porcelain);
-  font-size: 20px;
+  font-size: calc(20 * var(--u));
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -406,7 +420,7 @@ html[data-menu="open"] .site-header {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.24em;
-  min-height: 44px;
+  min-height: calc(44 * var(--u));
 }
 .link:hover {
   text-decoration-thickness: 2px;
@@ -423,13 +437,13 @@ html[data-menu="open"] .site-header {
   margin-top: var(--s4);
 }
 .lead {
-  font-size: 23px;
+  font-size: calc(23 * var(--u));
   line-height: 1.42;
   margin-top: var(--s4);
   max-width: 34ch;
 }
 .title {
-  font-size: clamp(46px, 5.4vw, 78px);
+  font-size: clamp(calc(46 * var(--u)), 5.4vw, calc(78 * var(--u)));
 }
 .notice {
   max-width: 60ch;
@@ -467,8 +481,8 @@ html[data-menu="open"] .site-header {
     align-content: center;
   }
   .hero figure {
-    --bleed: clamp(0px, calc((100vw - 1240px) / 2 - 89px), 200px);
-    --fig: max(520px, min(calc(100% + var(--bleed)), calc((100svh - 215px) * 1.287)));
+    --bleed: clamp(0px, calc((100vw - calc(1240 * var(--u))) / 2 - calc(89 * var(--u))), calc(200 * var(--u)));
+    --fig: max(calc(520 * var(--u)), min(calc(100% + var(--bleed)), calc((100svh - calc(215 * var(--u))) * 1.287)));
     width: var(--fig);
     margin-left: calc(100% + var(--bleed) - var(--fig));
     justify-self: start;
@@ -503,21 +517,21 @@ html:not([data-motion]) [data-pour] .start {
   opacity: 0;
   position: absolute;
   z-index: 3;
-  width: 7px;
-  margin-left: -3.5px;
+  width: calc(7 * var(--u));
+  margin-left: calc(-3.5 * var(--u));
   transform-origin: top;
   pointer-events: none;
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 calc(4 * var(--u)) calc(4 * var(--u));
   background: linear-gradient(90deg, #f6be5e, #e0920f 55%, #c97a06);
 }
 .fall::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -5px;
-  width: 13px;
-  height: 17px;
-  margin-left: -6.5px;
+  bottom: calc(-5 * var(--u));
+  width: calc(13 * var(--u));
+  height: calc(17 * var(--u));
+  margin-left: calc(-6.5 * var(--u));
   border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
   background: radial-gradient(circle at 35% 35%, #fad08a, #e0920f 60%, #b96c02);
 }
@@ -530,7 +544,7 @@ html:not([data-motion]) [data-pour] .start {
 .bars {
   display: flex;
   justify-content: space-between;
-  height: clamp(120px, 17vw, 233px);
+  height: clamp(calc(120 * var(--u)), 17vw, calc(233 * var(--u)));
   margin: var(--s5) 0 var(--s2);
   align-items: flex-end;
 }
@@ -542,7 +556,7 @@ html:not([data-motion]) [data-pour] .start {
   transform: scaleY(var(--k, 1));
 }
 .bars i:first-child {
-  width: 7px;
+  width: calc(7 * var(--u));
   background: var(--color-porcelain);
   border-radius: 1px;
 }
@@ -603,42 +617,42 @@ input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 44px;
+  height: calc(44 * var(--u));
   background: none;
   margin: 0;
   cursor: grab;
 }
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 3px;
+  height: calc(3 * var(--u));
   border-radius: 2px;
   background: linear-gradient(90deg, var(--c, var(--color-ink)) var(--p), #c6ccc8 var(--p));
 }
 input[type="range"]::-moz-range-track {
-  height: 3px;
+  height: calc(3 * var(--u));
   border-radius: 2px;
   background: linear-gradient(90deg, var(--c, var(--color-ink)) var(--p), #c6ccc8 var(--p));
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 26px;
-  height: 26px;
-  margin-top: -11.5px;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  margin-top: calc(-11.5 * var(--u));
   border-radius: 50%;
   background: var(--c, var(--color-ink));
-  border: 4px solid var(--color-white);
-  box-shadow: 0 3px 9px rgba(26, 33, 30, 0.35);
+  border: calc(4 * var(--u)) solid var(--color-white);
+  box-shadow: 0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(26, 33, 30, 0.35);
   transition: transform 0.3s var(--spring);
 }
 input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(1.18);
 }
 input[type="range"]::-moz-range-thumb {
-  width: 19px;
-  height: 19px;
+  width: calc(19 * var(--u));
+  height: calc(19 * var(--u));
   border-radius: 50%;
   background: var(--c, var(--color-ink));
-  border: 4px solid var(--color-white);
-  box-shadow: 0 3px 9px rgba(26, 33, 30, 0.35);
+  border: calc(4 * var(--u)) solid var(--color-white);
+  box-shadow: 0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(26, 33, 30, 0.35);
 }
 input[type="range"]:focus-visible {
   outline-offset: 2px;
@@ -708,7 +722,7 @@ input[type="range"]:focus-visible {
   transition: transform 0.6s var(--spring);
 }
 .near .cup:hover {
-  transform: translateY(-7px);
+  transform: translateY(calc(-7 * var(--u)));
 }
 .near .cup svg {
   width: 100%;
@@ -726,7 +740,7 @@ input[type="range"]:focus-visible {
   font-size: var(--t2);
 }
 .cap .when {
-  font-size: 23px;
+  font-size: calc(23 * var(--u));
 }
 .cap p {
   margin-top: var(--s1);
@@ -740,12 +754,12 @@ input[type="range"]:focus-visible {
   list-style: none;
   padding: 0;
   margin-top: var(--s3);
-  max-width: 980px;
+  max-width: calc(980 * var(--u));
 }
 .later li {
   display: grid;
   /* The first column fits "Thu 31 Dec, 12:00 AM" on one line. */
-  grid-template-columns: 13.5em 110px 1fr auto;
+  grid-template-columns: 13.5em calc(110 * var(--u)) 1fr auto;
   gap: var(--s1) var(--s3);
   align-items: baseline;
   padding: var(--s2) 0;
@@ -769,7 +783,7 @@ input[type="range"]:focus-visible {
 /* Rank your raises */
 .rank {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(480 * var(--u)));
   gap: var(--s5);
   padding: var(--s4) 0 var(--s7);
   align-items: start;
@@ -781,13 +795,13 @@ input[type="range"]:focus-visible {
 }
 .opt {
   display: grid;
-  grid-template-columns: 112px 1fr 47px;
+  grid-template-columns: calc(112 * var(--u)) 1fr calc(47 * var(--u));
   gap: var(--s3);
   align-items: center;
   width: 100%;
   padding: var(--s2) var(--s3) var(--s2) var(--s2);
   margin-top: var(--s1);
-  border-radius: 8px;
+  border-radius: calc(8 * var(--u));
   cursor: pointer;
   transition:
     background 0.25s,
@@ -801,7 +815,7 @@ input[type="range"]:focus-visible {
 .opt.on {
   background: var(--color-white);
   box-shadow: var(--lift);
-  transform: translateX(8px);
+  transform: translateX(calc(8 * var(--u)));
 }
 .opt.off {
   cursor: not-allowed;
@@ -820,7 +834,7 @@ input[type="range"]:focus-visible {
 }
 .opt:has(input:focus-visible) {
   outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
+  outline-offset: calc(3 * var(--u));
 }
 .opt svg {
   width: 100%;
@@ -828,10 +842,10 @@ input[type="range"]:focus-visible {
 }
 .opt b {
   font-weight: 620;
-  font-size: 22px;
+  font-size: calc(22 * var(--u));
 }
 .opt small {
-  font-size: 17.5px;
+  font-size: calc(17.5 * var(--u));
   display: block;
   line-height: 1.4;
 }
@@ -840,12 +854,12 @@ input[type="range"]:focus-visible {
   display: block;
 }
 .badge {
-  width: 47px;
-  height: 47px;
+  width: calc(47 * var(--u));
+  height: calc(47 * var(--u));
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 23px;
+  font-size: calc(23 * var(--u));
   font-weight: 600;
   border: 1.5px solid #8e9992;
   color: transparent;
@@ -869,11 +883,12 @@ input[type="range"]:focus-visible {
   }
 }
 .panel {
-  border-radius: 13px;
+  border-radius: calc(13 * var(--u));
   padding: var(--s4);
   position: sticky;
-  top: var(--s3);
-  box-shadow: 0 34px 55px -34px rgba(26, 33, 30, 0.7);
+  /* By its head when it fits the window, by its foot when it does not (--tall is its height). */
+  top: min(var(--s3), calc(100svh - var(--tall, 0px) - var(--s3)));
+  box-shadow: 0 calc(34 * var(--u)) calc(55 * var(--u)) calc(-34 * var(--u)) rgba(26, 33, 30, 0.7);
 }
 .panel label {
   display: block;
@@ -889,7 +904,7 @@ input[type="range"]:focus-visible {
   background: none;
   border: 0;
   outline: 0;
-  font-size: 62px;
+  font-size: calc(62 * var(--u));
   font-weight: 300;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -901,11 +916,11 @@ input[type="range"]:focus-visible {
 }
 .amt:has(input:focus-visible) {
   outline: 2px solid var(--color-porcelain);
-  outline-offset: 8px;
-  border-radius: 3px;
+  outline-offset: calc(8 * var(--u));
+  border-radius: calc(3 * var(--u));
 }
 .amt span {
-  font-size: 62px;
+  font-size: calc(62 * var(--u));
   font-weight: 300;
   line-height: 1;
   color: var(--color-glow);
@@ -917,16 +932,16 @@ input[type="range"]:focus-visible {
 }
 .panel .btn {
   width: 100%;
-  min-height: 62px;
+  min-height: calc(62 * var(--u));
 }
 .panel .fine {
-  font-size: 16.5px;
+  font-size: calc(16.5 * var(--u));
   line-height: 1.42;
   margin-top: var(--s2);
 }
 .panel .help {
   margin-top: var(--s2);
-  font-size: 17px;
+  font-size: calc(17 * var(--u));
 }
 .panel .help > * + * {
   margin-top: var(--s1);
@@ -972,19 +987,19 @@ input[type="range"]:focus-visible {
   content: "";
   position: absolute;
   left: 0;
-  top: 7px;
-  width: 14px;
-  height: 14px;
+  top: calc(7 * var(--u));
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f7c163, #d8860b 65%);
 }
 .tl li:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: 5.5px;
-  top: 24px;
-  bottom: -4px;
-  width: 3px;
+  left: calc(5.5 * var(--u));
+  top: calc(24 * var(--u));
+  bottom: calc(-4 * var(--u));
+  width: calc(3 * var(--u));
   border-radius: 2px;
   background: linear-gradient(90deg, #f0a83a, #cf7f09);
 }
@@ -997,9 +1012,9 @@ input[type="range"]:focus-visible {
 }
 .tl li.todo::after,
 .tl li.now::after {
-  background: repeating-linear-gradient(#9ba69f 0 3px, transparent 3px 9px) !important;
+  background: repeating-linear-gradient(#9ba69f 0 calc(3 * var(--u)), transparent calc(3 * var(--u)) calc(9 * var(--u))) !important;
   width: 1.5px !important;
-  left: 6.25px !important;
+  left: calc(6.25 * var(--u)) !important;
 }
 .tl time {
   display: block;
@@ -1008,7 +1023,7 @@ input[type="range"]:focus-visible {
 }
 .tl a,
 .tl .link {
-  font-size: 17px;
+  font-size: calc(17 * var(--u));
 }
 .route-tools {
   margin-top: var(--s4);
@@ -1037,7 +1052,7 @@ input[type="range"]:focus-visible {
 .foot-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: calc(44 * var(--u));
   color: var(--color-ink);
 }
 
@@ -1241,7 +1256,7 @@ input[type="range"]:focus-visible {
   align-items: center;
 }
 .cap-links a {
-  min-height: 44px;
+  min-height: calc(44 * var(--u));
   display: inline-flex;
   align-items: center;
 }
@@ -1252,7 +1267,7 @@ input[type="range"]:focus-visible {
   font-size: var(--t3);
 }
 .later a {
-  min-height: 44px;
+  min-height: calc(44 * var(--u));
   display: inline-flex;
   align-items: center;
 }
@@ -1281,11 +1296,11 @@ input[type="range"]:focus-visible {
   right: 0;
   z-index: 20;
   margin-top: var(--s1);
-  width: min(18rem, calc(100vw - 42px));
+  width: min(18rem, calc(100vw - calc(42 * var(--u))));
   padding: var(--s1) 0;
   background: var(--color-white);
   color: var(--color-ink);
-  border-radius: 8px;
+  border-radius: calc(8 * var(--u));
   box-shadow: var(--lift), 0 0 0 1px rgba(26, 33, 30, 0.08);
 }
 
@@ -1354,8 +1369,8 @@ input[type="range"]:focus-visible {
   font-size: var(--t1);
 }
 .starter .btn {
-  min-height: 48px;
-  font-size: 18px;
+  min-height: calc(48 * var(--u));
+  font-size: calc(18 * var(--u));
   padding: 0 var(--s3);
 }
 /* "Connect a wallet" is the panel's button until a wallet is connected: porcelain on ink, like Deposit, with room above it.
@@ -1428,7 +1443,7 @@ input[type="range"]:focus-visible {
 }
 .tl-note {
   display: block;
-  font-size: 17px;
+  font-size: calc(17 * var(--u));
 }
 .act .said {
   margin-top: var(--s1);
