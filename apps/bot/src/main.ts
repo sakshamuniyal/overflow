@@ -5,7 +5,8 @@
  *
  *   pnpm bot              # keep watching
  *   ONCE=1 pnpm bot       # stop when every route is finished
- *   ROUNDS=3 pnpm bot     # send what is due, three rounds, then stop (the scheduled job)
+ *   ROUNDS=3 pnpm bot     # send what is due, three rounds, then stop
+ *   STOP_AT=<unix seconds> pnpm bot   # keep watching until then (the scheduled job)
  *
  * Safe to run twice at once: each call is simulated before it is sent, so
  * the bot that loses a race usually pays nothing. The program refuses a roll
@@ -52,8 +53,8 @@ async function main() {
   /** What each route was last waiting for, so a wait is logged once, not every round. */
   const lastSeen = new Map<Address, string>();
 
-  /** Sends the next step for one route. Returns true once nothing is left to do. */
-  async function step(address: Address, route: Route, now: number): Promise<boolean> {
+  /** Sends the next step for one route. Once only claims are left, returns its raises' token mints. */
+  async function step(address: Address, route: Route, now: number): Promise<Address[] | undefined> {
     const legs = route.legs.slice(0, route.legCount);
     const raises = await fetchPresales(rpc, legs.map((l) => l.presale));
     const balance = await tokenBalance(rpc, await findTokenAccount(route.quoteMint, address));
@@ -65,8 +66,8 @@ async function main() {
       log("info", "route", { route: short(address), next: said, vault: balance });
     }
 
-    if (action.kind === "wait") return false;
-    if (action.kind === "done") return claimAll(address, route, raises.map((r) => r.baseMint));
+    if (action.kind === "wait") return undefined;
+    if (action.kind === "done") return raises.map((r) => r.baseMint);
     const ixs = await stepInstructions(action, {
       cranker: bot,
       route: address,
@@ -75,11 +76,11 @@ async function main() {
       presales: legs.map((l) => l.presale),
     });
     await submit(address, said, ixs);
-    return false;
+    return undefined;
   }
 
   /** Sends the bought tokens of every settled raise to the backer, once each. */
-  async function claimAll(address: Address, route: Route, baseMints: Address[]): Promise<boolean> {
+  async function claimAll(address: Address, route: Route, baseMints: Address[]) {
     for (let leg = 0; leg < route.legCount; leg++) {
       const key = `${address}:${leg}`;
       if (route.legs[leg].status !== LegStatus.Settled || claimed.has(key)) continue;
@@ -90,7 +91,6 @@ async function main() {
       await submit(address, `claim leg ${leg}`, ixs, await findTokenAccount(baseMints[leg], route.owner));
       claimed.add(key);
     }
-    return true;
   }
 
   async function submit(address: Address, what: string, ixs: Instruction[], mustIncrease?: Address) {
@@ -114,17 +114,28 @@ async function main() {
     }
   }
 
+  const lookingSince = Date.now();
   for (;;) {
     try {
       const routes = await fetchRoutes(rpc);
       const now = await chainNow(rpc);
+      const settled: { address: Address; route: Route; baseMints: Address[] }[] = [];
       for (const { address, route } of routes) {
         if (finished.has(address)) continue;
         try {
-          if (await step(address, route, now)) {
-            finished.add(address);
-            log("info", "route finished", { route: short(address) });
-          }
+          const baseMints = await step(address, route, now);
+          if (baseMints) settled.push({ address, route, baseMints });
+        } catch (e) {
+          log("warn", "route step failed; trying again next round", { route: short(address), reason: reason(e) });
+        }
+      }
+      // Claims last: a new bot checks every finished route's claims once, and a
+      // roll that is due should not wait behind those checks.
+      for (const { address, route, baseMints } of settled) {
+        try {
+          await claimAll(address, route, baseMints);
+          finished.add(address);
+          log("info", "route finished", { route: short(address) });
         } catch (e) {
           log("warn", "route step failed; trying again next round", { route: short(address), reason: reason(e) });
         }
@@ -148,6 +159,16 @@ async function main() {
         log("error", "too many failed rounds; stopping", { failed: stats.failedRounds });
         process.exit(1);
       }
+    }
+    if (config.stopAt > 0 && Date.now() + config.pollMs > config.stopAt * 1000) {
+      log("info", "stop time reached", {
+        lookedFrom: new Date(lookingSince).toISOString(),
+        lastRound: stats.lastRoundAt ? new Date(stats.lastRoundAt).toISOString() : "none",
+        rounds: stats.rounds,
+        failed: stats.failedRounds,
+        sent: stats.sent,
+      });
+      process.exit(stats.rounds > 0 ? 0 : 1);
     }
     await sleep(config.pollMs);
   }

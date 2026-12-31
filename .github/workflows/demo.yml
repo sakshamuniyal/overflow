@@ -1,12 +1,14 @@
 name: Demo on devnet
 
-# Keeps the demo going without anyone's laptop. Every 10 minutes it sends any
-# step that is due (rolls, entries, claims, sweeps) and keeps test raises open,
-# about one closing every 30 minutes. Devnet and test money only.
+# Keeps the demo going without anyone's laptop. Every 10 minutes it keeps test
+# raises open, about one closing every 30 minutes, then looks for steps that are
+# due (rolls, entries, claims, sweeps) every 5 seconds until just past the next
+# 10-minute mark, so a refund waits seconds, not minutes. Devnet and test money only.
 #
 # It runs the code on main. cron-job.org starts it every 10 minutes through
 # workflow_dispatch, because GitHub's own schedule starts runs late or skips
-# them; the schedule below stays as a backup.
+# them; the schedule below stays as a backup. How long a run looks is worked out
+# in its first step.
 #
 # Secrets: DEMO_WALLET_KEY (the demo wallet, 2sJy…9ja, which makes the raises
 # and pays the fees; it has no power over the program) and FAUCET_KEY (mints
@@ -29,10 +31,27 @@ jobs:
     # Only here: never in a fork, and pull requests cannot start it.
     if: github.repository == 'sakshamuniyal/overflow'
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    # Only if something hangs: a run normally ends by itself, about 20 seconds past a mark.
+    timeout-minutes: 13
     env:
       RPC_URL: https://api.devnet.solana.com
     steps:
+      - name: Work out when to stop looking
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A run that cron-job.org starts begins about 50 seconds after its 10-minute
+          # mark and looks until 15 seconds past the next one: raises close 2 seconds
+          # after a mark, and the next run has not appeared yet. A run that begins
+          # sooner after a mark was held up behind another one, and a scheduled run is
+          # a spare: those stop 30 seconds before the next mark, so the run after them
+          # starts on time and runs never pile up.
+          now=$(date +%s)
+          into=$(( now % 600 ))
+          next=$(( now - into + 600 ))
+          if [ "$EVENT" != schedule ] && [ "$into" -ge 40 ]; then stop=$(( next + 15 )); else stop=$(( next - 30 )); fi
+          echo "STOP_AT=$stop" >> "$GITHUB_ENV"
+          echo "Started $into s after a mark; looking until $(date -u -d "@$stop" +%H:%M:%S) UTC"
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -51,21 +70,25 @@ jobs:
           umask 077
           printf '%s' "$DEMO_KEY" > "$RUNNER_TEMP/demo.json"
           printf '%s' "$FAUCET_KEY" > "$RUNNER_TEMP/faucet.json"
-      - name: Send what is due (rolls, entries, claims, sweeps)
-        env:
-          WALLET: ${{ runner.temp }}/demo.json
-          ROUNDS: "3"
-          POLL_MS: "5000"
-          HEALTH_PORT: "0"
-        run: pnpm --filter @overflow/bot start
+      # First, so raises stay open even if the looking below fails.
       - name: Keep test raises open
         if: always()
+        timeout-minutes: 4
         env:
           WALLET: ${{ runner.temp }}/demo.json
           FAUCET_WALLET: ${{ runner.temp }}/faucet.json
-          # After this, no new raises; due steps still go out above.
+          # After this, no new raises; due steps still go out below.
           KEEP_UNTIL: "2027-01-15T23:59:59+05:30"
         run: pnpm --filter @overflow/bot showcase keep
+      - name: Send what is due until just past the next mark (rolls, entries, claims, sweeps)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          WALLET: ${{ runner.temp }}/demo.json
+          POLL_MS: "5000"
+          HEALTH_PORT: "0"
+        # STOP_AT comes from the first step. The bot always does at least one round.
+        run: pnpm --filter @overflow/bot start
       - name: Remove the key files
         if: always()
         run: rm -f "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/faucet.json"

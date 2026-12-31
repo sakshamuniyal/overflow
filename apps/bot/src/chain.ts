@@ -60,10 +60,25 @@ function isTransient(e: unknown): boolean {
   return !isSolanaError(e);
 }
 
+/**
+ * Public devnet takes 100 requests per 10 seconds from one address, 40 of any
+ * one method, and answers 429 to a burst. A bot that looks all the time keeps
+ * its requests at least this far apart: about 7 a second at most.
+ */
+const SPACING_MS = 150;
+let nextSlot = 0;
+async function paced() {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot);
+  nextSlot = at + SPACING_MS;
+  if (at > now) await sleep(at - now);
+}
+
 /** Runs `fn`, waiting longer after each transient failure (about 0.5, 1, 2, 4 s, with jitter). */
 export async function withRetry<T>(what: string, fn: () => Promise<T>, attempts = 5): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
+      await paced();
       return await fn();
     } catch (e) {
       if (attempt >= attempts || !isTransient(e)) throw e;
